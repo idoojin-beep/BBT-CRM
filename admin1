@@ -26,7 +26,6 @@
       stroke-width: 2.5px;
       filter: drop-shadow(0 4px 6px rgba(37, 99, 235, 0.25));
     }
-    /* 커스텀 스크롤바 */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
@@ -82,9 +81,7 @@
           <button onclick="setTypeFilter('CORP')" id="filter-CORP" class="px-3 py-1 rounded-full font-medium transition bg-slate-700 text-slate-300 hover:bg-slate-600">🏢 법인고객</button>
           <button onclick="setTypeFilter('INDIV')" id="filter-INDIV" class="px-3 py-1 rounded-full font-medium transition bg-slate-700 text-slate-300 hover:bg-slate-600">👤 개인고객</button>
         </div>
-        <div class="flex items-center gap-4 text-slate-300" id="summaryStats">
-          <!-- 동적 통계 표시 -->
-        </div>
+        <div class="flex items-center gap-4 text-slate-300" id="summaryStats"></div>
       </div>
     </div>
   </header>
@@ -94,7 +91,6 @@
 
     <!-- 좌측: 인터랙티브 지도 영역 (5칸) -->
     <section class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col">
-      <!-- 브레드크럼 (경로 탐색) -->
       <div class="flex items-center justify-between mb-3 pb-2.5 border-b border-slate-100">
         <div class="flex items-center gap-1.5 text-sm font-bold text-slate-800" id="mapBreadcrumb">
           <button onclick="resetToNational()" class="text-blue-600 hover:underline">대한민국 전국</button>
@@ -104,36 +100,29 @@
         </button>
       </div>
 
-      <!-- 지도 뷰 컨테이너 -->
       <div class="flex-1 flex flex-col items-center justify-center bg-slate-50/70 rounded-xl border border-slate-200/70 p-3 relative min-h-[380px]">
-        <!-- 1단계: 전국 17개 시·도 SVG 지도 -->
         <div id="nationalMapView" class="w-full flex flex-col items-center">
           <p class="text-xs text-slate-500 mb-2">시·도를 클릭하면 해당 지역의 세부 구역과 고객 리스트가 나타납니다.</p>
           <svg viewBox="0 0 420 520" class="w-full max-w-[350px] h-auto select-none">
-            <!-- 한강/해안 느낌 배경 장식 -->
             <rect x="0" y="0" width="420" height="520" fill="#f8fafc" rx="12" />
             <g id="nationalSvgGroup"></g>
           </svg>
         </div>
 
-        <!-- 2단계 (서울 선택 시): 서울시 25개 자치구 일러스트 지도 -->
         <div id="seoulMapView" class="hidden w-full flex flex-col items-center">
           <p class="text-xs text-slate-500 mb-2">서울시 <strong>자치구</strong>를 클릭해 해당 구의 고객을 확인하세요.</p>
           <svg viewBox="0 0 500 410" class="w-full max-w-[420px] h-auto select-none">
-            <!-- 한강 물줄기 -->
             <path d="M 15,155 Q 110,185 170,225 T 285,255 T 395,205 T 490,190" fill="none" stroke="#bae6fd" stroke-width="14" stroke-linecap="round" />
             <g id="seoulSvgGroup"></g>
           </svg>
         </div>
 
-        <!-- 2단계 (서울 외 시·도 선택 시): 시·군·구 타일 맵 -->
         <div id="provinceGridView" class="hidden w-full self-start">
           <p class="text-xs text-slate-500 mb-3" id="provinceGuideText">시·군·구를 선택하세요.</p>
           <div id="districtTiles" class="grid grid-cols-3 sm:grid-cols-4 gap-2"></div>
         </div>
       </div>
 
-      <!-- 하단 범례 -->
       <div class="mt-3 flex items-center justify-between text-[11px] text-slate-500 px-1">
         <div class="flex items-center gap-2">
           <span class="inline-block w-3 h-3 rounded bg-blue-100 border border-blue-400"></span> 고객 보유 지역
@@ -145,7 +134,6 @@
 
     <!-- 우측: 선택 지역 고객 리스트 및 상세 정보 (7칸) -->
     <section class="lg:col-span-7 flex flex-col gap-4">
-      <!-- 상단 선택 지역 헤더 -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -165,17 +153,13 @@
         </div>
       </div>
 
-      <!-- 고객 카드 리스트 컨테이너 -->
-      <div id="customerListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-        <!-- 카드 동적 생성 -->
-      </div>
+      <div id="customerListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
     </section>
   </main>
 
   <!-- 고객 상세 정보 모달 -->
-  <div id="detailModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-40 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
-    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden animate-fadeIn">
-      <!-- 모달 헤더 -->
+  <div id="detailModal" class="hidden fixed inset-0 bg-slate-900/60 z-40 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
       <div class="px-5 py-4 bg-slate-900 text-white flex items-start justify-between gap-3">
         <div>
           <div class="flex items-center gap-2">
@@ -191,9 +175,7 @@
         </div>
       </div>
 
-      <!-- 모달 본문 -->
       <div class="p-5 overflow-y-auto space-y-5 text-sm">
-        <!-- 기본 및 사업장 정보 -->
         <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/80 space-y-2.5">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">기본 및 사업장 정보</span>
@@ -219,7 +201,7 @@
               <span id="detailBizInfo" class="font-medium text-slate-800">-</span>
             </div>
             <div id="detailEmpBox">
-              <span class="text-xs text-slate-400 block">임직원 수 / 상령일·생일</span>
+              <span class="text-xs text-slate-400 block">임직원 수</span>
               <span id="detailEmpInfo" class="font-medium text-slate-800">-</span>
             </div>
           </div>
@@ -229,7 +211,6 @@
           </div>
         </div>
 
-        <!-- 가입 중인 보험 리스트 -->
         <div>
           <div class="flex items-center justify-between mb-2.5">
             <h4 class="font-bold text-slate-800 flex items-center gap-1.5">
@@ -241,7 +222,6 @@
             </button>
           </div>
 
-          <!-- 보험 빠른 추가 폼 (토글) -->
           <div id="policyAddForm" class="hidden bg-blue-50/70 border border-blue-200 rounded-xl p-3.5 mb-3 space-y-2.5">
             <div class="text-xs font-bold text-blue-900">새 보험 계약 등록</div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -264,17 +244,14 @@
             </div>
           </div>
 
-          <!-- 보험 목록 출력 -->
-          <div id="detailPoliciesList" class="space-y-2.5">
-            <!-- 동적 생성 -->
-          </div>
+          <div id="detailPoliciesList" class="space-y-2.5"></div>
         </div>
       </div>
     </div>
   </div>
 
   <!-- 고객 등록/수정 모달 -->
-  <div id="customerFormModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-3 overflow-y-auto">
+  <div id="customerFormModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-3 overflow-y-auto">
     <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden">
       <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
         <h3 id="formModalTitle" class="font-bold text-base">신규 고객 등록</h3>
@@ -348,9 +325,6 @@
   </div>
 
   <script>
-    // ==========================================
-    // 1. 전국 행정구역 및 지도 좌표 데이터
-    // ==========================================
     const KOREA_REGIONS = {
       "서울특별시": [
         "종로구","중구","용산구","성동구","광진구","동대문구","중랑구","성북구","강북구","도봉구",
@@ -379,7 +353,6 @@
       "제주특별자치도": ["제주시","서귀포시"]
     };
 
-    // 전국 17개 시·도 SVG 블록 좌표 (한반도 지형 배치)
     const NATIONAL_SVG_NODES = [
       { name: "인천광역시", short: "인천", x: 55, y: 105, w: 54, h: 44, color: "#bae6fd" },
       { name: "서울특별시", short: "서울", x: 115, y: 95, w: 52, h: 42, color: "#93c5fd" },
@@ -400,7 +373,6 @@
       { name: "제주특별자치도", short: "제주", x: 85, y: 472, w: 80, h: 34, color: "#ccfbf1" }
     ];
 
-    // 서울시 25개 자치구 일러스트 좌표 (첨부 PPT 배치 반영)
     const SEOUL_SVG_NODES = [
       { name: "도봉구", x: 265, y: 20, w: 46, h: 48, color: "#fef3c7" },
       { name: "노원구", x: 314, y: 25, w: 52, h: 68, color: "#fde68a" },
@@ -429,126 +401,63 @@
       { name: "강동구", x: 422, y: 196, w: 56, h: 54, color: "#fef9c3" }
     ];
 
-    // ==========================================
-    // 2. 초기 샘플 데이터 (첨부 PPTX 6개 법인 반영)
-    // ==========================================
     const DEFAULT_CUSTOMERS = [
       {
-        id: "cust-1",
-        type: "CORP",
-        name: "㈜대주라이팅",
-        province: "서울특별시",
-        district: "종로구",
-        address: "서울시 종로구 창경궁로20길 9, 2층",
-        ceo: "김대주",
-        phone: "02-745-1004",
-        bizInfo: "조명기구 제조·도소매",
-        employees: 18,
+        id: "cust-1", type: "CORP", name: "㈜대주라이팅", province: "서울특별시", district: "종로구",
+        address: "서울시 종로구 창경궁로20길 9, 2층", ceo: "김대주", phone: "02-745-1004",
+        bizInfo: "조명기구 제조·도소매", employees: 18,
         memo: "창경궁로 본사 사무실 및 전시장 운영. 화재보험 및 임직원 단체보험 관리 대상.",
-        policies: [
-          { id: "p-101", insurer: "삼성화재", name: "사업장 화재·재물종합보험", number: "302-26-88412", premium: "월 28만원", expiry: "2027-03-15", note: "시설·집기 및 재고자산 담보" }
-        ]
+        policies: [{ id: "p-101", insurer: "삼성화재", name: "사업장 화재·재물종합보험", number: "302-26-88412", premium: "월 28만원", expiry: "2027-03-15", note: "시설·집기 및 재고자산 담보" }]
       },
       {
-        id: "cust-2",
-        type: "CORP",
-        name: "반포종합사회복지관",
-        province: "서울특별시",
-        district: "서초구",
-        address: "서울시 서초구 신반포로33길 22, 4층",
-        ceo: "이복지 (관장)",
-        phone: "02-593-2200",
-        bizInfo: "사회복지서비스업",
-        employees: 42,
+        id: "cust-2", type: "CORP", name: "반포종합사회복지관", province: "서울특별시", district: "서초구",
+        address: "서울시 서초구 신반포로33길 22, 4층", ceo: "이복지 (관장)", phone: "02-593-2200",
+        bizInfo: "사회복지서비스업", employees: 42,
         memo: "복지관 시설배상책임 및 임직원 퇴직연금·단체상해 정기 점검 필요.",
-        policies: [
-          { id: "p-102", insurer: "DB손해보험", name: "사회복지시설 배상책임보험", number: "105-26-11920", premium: "연 145만원", expiry: "2027-01-20", note: "이용자 및 시설 배상 한도 5억" }
-        ]
+        policies: [{ id: "p-102", insurer: "DB손해보험", name: "사회복지시설 배상책임보험", number: "105-26-11920", premium: "연 145만원", expiry: "2027-01-20", note: "이용자 및 시설 배상 한도 5억" }]
       },
       {
-        id: "cust-3",
-        type: "CORP",
-        name: "㈜넛지헬스케어",
-        province: "서울특별시",
-        district: "강남구",
-        address: "서울시 강남구 역삼로1길 8, 3층",
-        ceo: "나승균",
-        phone: "02-555-0912",
-        bizInfo: "IT·헬스케어 플랫폼 (캐시워크)",
-        employees: 120,
+        id: "cust-3", type: "CORP", name: "㈜넛지헬스케어", province: "서울특별시", district: "강남구",
+        address: "서울시 강남구 역삼로1길 8, 3층", ceo: "나승균", phone: "02-555-0912",
+        bizInfo: "IT·헬스케어 플랫폼 (캐시워크)", employees: 120,
         memo: "임직원 규모 지속 성장 중. 단체실손 및 임원 배상책임, 전산 서버 휴지담보 제안 가능.",
-        policies: [
-          { id: "p-103", insurer: "현대해상", name: "임직원 단체상해·실손보험", number: "204-26-77310", premium: "연 2,400만원", expiry: "2027-02-28", note: "전 임직원 120명 대상" }
-        ]
+        policies: [{ id: "p-103", insurer: "현대해상", name: "임직원 단체상해·실손보험", number: "204-26-77310", premium: "연 2,400만원", expiry: "2027-02-28", note: "전 임직원 120명 대상" }]
       },
       {
-        id: "cust-4",
-        type: "CORP",
-        name: "㈜부스트랩",
-        province: "서울특별시",
-        district: "강남구",
-        address: "서울시 강남구 논현로76길 25, 3층(유경빌딩)",
-        ceo: "추선우",
-        phone: "02-567-8810",
-        bizInfo: "미디어커머스·브랜드 유통",
-        employees: 65,
+        id: "cust-4", type: "CORP", name: "㈜부스트랩", province: "서울특별시", district: "강남구",
+        address: "서울시 강남구 논현로76길 25, 3층(유경빌딩)", ceo: "추선우", phone: "02-567-8810",
+        bizInfo: "미디어커머스·브랜드 유통", employees: 65,
         memo: "물류창고 재고자산 및 영업배상(PL) 보험 니즈 높음.",
-        policies: [
-          { id: "p-104", insurer: "KB손해보험", name: "생산물배상책임(PL) 및 재산종합", number: "401-26-55219", premium: "연 680만원", expiry: "2026-12-28", note: "만기 임박 - 갱신 견적 준비" }
-        ]
+        policies: [{ id: "p-104", insurer: "KB손해보험", name: "생산물배상책임(PL) 및 재산종합", number: "401-26-55219", premium: "연 680만원", expiry: "2026-12-28", note: "만기 임박 - 갱신 견적 준비" }]
       },
       {
-        id: "cust-5",
-        type: "CORP",
-        name: "사랑의일터",
-        province: "서울특별시",
-        district: "서초구",
-        address: "서울시 서초구 효령로55길 28, 7층",
-        ceo: "박사랑 (원장)",
-        phone: "02-588-4100",
-        bizInfo: "장애인직업재활시설",
-        employees: 35,
+        id: "cust-5", type: "CORP", name: "사랑의일터", province: "서울특별시", district: "서초구",
+        address: "서울시 서초구 효령로55길 28, 7층", ceo: "박사랑 (원장)", phone: "02-588-4100",
+        bizInfo: "장애인직업재활시설", employees: 35,
         memo: "근로자 상해 및 작업장 화재·배상책임 관리.",
-        policies: [
-          { id: "p-105", insurer: "메리츠화재", name: "재산종합 및 근로자재해보장", number: "502-26-33104", premium: "연 210만원", expiry: "2027-05-10", note: "작업장 설비 포함" }
-        ]
+        policies: [{ id: "p-105", insurer: "메리츠화재", name: "재산종합 및 근로자재해보장", number: "502-26-33104", premium: "연 210만원", expiry: "2027-05-10", note: "작업장 설비 포함" }]
       },
       {
-        id: "cust-6",
-        type: "CORP",
-        name: "㈜미토스디자인",
-        province: "서울특별시",
-        district: "강동구",
-        address: "서울시 강동구 성내로12길 20, 2층",
-        ceo: "정미토",
-        phone: "02-478-3300",
-        bizInfo: "실내건축·인테리어 디자인",
-        employees: 14,
+        id: "cust-6", type: "CORP", name: "㈜미토스디자인", province: "서울특별시", district: "강동구",
+        address: "서울시 강동구 성내로12길 20, 2층", ceo: "정미토", phone: "02-478-3300",
+        bizInfo: "실내건축·인테리어 디자인", employees: 14,
         memo: "공사 현장별 영업배상책임 및 법인차량(스타리아, 카니발) 동일증권 관리.",
-        policies: [
-          { id: "p-106", insurer: "삼성화재", name: "법인 업무용 자동차보험 (3대)", number: "309-26-90123", premium: "연 390만원", expiry: "2027-01-05", note: "임직원 한정특약 적용" }
-        ]
+        policies: [{ id: "p-106", insurer: "삼성화재", name: "법인 업무용 자동차보험 (3대)", number: "309-26-90123", premium: "연 390만원", expiry: "2027-01-05", note: "임직원 한정특약 적용" }]
       }
     ];
 
-    // ==========================================
-    // 3. 상태 관리 (localStorage 연동)
-    // ==========================================
     const STORAGE_KEY = "korea_map_crm_v1";
     let customers = [];
-    let selectedProvince = null; // null = 전국
-    let selectedDistrict = null; // null = 시·도 전체
-    let typeFilter = "ALL"; // ALL | CORP | INDIV
+    let selectedProvince = null;
+    let selectedDistrict = null;
+    let typeFilter = "ALL";
     let activeDetailCustomerId = null;
 
     function loadCustomers() {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
-        try {
-          customers = JSON.parse(saved);
-        } catch (e) {
-          customers = [...DEFAULT_CUSTOMERS];
-        }
+        try { customers = JSON.parse(saved); }
+        catch (e) { customers = [...DEFAULT_CUSTOMERS]; }
       } else {
         customers = [...DEFAULT_CUSTOMERS];
         saveCustomers();
@@ -559,13 +468,9 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(customers));
     }
 
-    // ==========================================
-    // 4. 유틸리티 함수
-    // ==========================================
     function getFilteredCustomers(ignoreRegion = false) {
       const q = document.getElementById("globalSearch").value.trim().toLowerCase();
       document.getElementById("clearSearchBtn").classList.toggle("hidden", !q);
-
       return customers.filter(c => {
         if (typeFilter !== "ALL" && c.type !== typeFilter) return false;
         if (!ignoreRegion) {
@@ -595,13 +500,8 @@
       return customer.policies.map(p => p.expiry || "9999-12-31").sort()[0];
     }
 
-    // ==========================================
-    // 5. 지도 렌더링 (전국 / 서울 / 타 시·도 타일)
-    // ==========================================
     function renderMaps() {
-      const baseFiltered = getFilteredCustomers(true); // 유형/검색어만 반영한 카운트용
-
-      // 브레드크럼 및 뒤로가기 버튼 업데이트
+      const baseFiltered = getFilteredCustomers(true);
       const bc = document.getElementById("mapBreadcrumb");
       const backBtn = document.getElementById("backBtn");
       let bcHtml = `<button onclick="resetToNational()" class="${!selectedProvince ? 'text-slate-900' : 'text-blue-600 hover:underline'}">대한민국 전국</button>`;
@@ -614,7 +514,6 @@
       bc.innerHTML = bcHtml;
       backBtn.classList.toggle("hidden", !selectedProvince);
 
-      // 뷰 전환
       const natView = document.getElementById("nationalMapView");
       const seoulView = document.getElementById("seoulMapView");
       const provView = document.getElementById("provinceGridView");
@@ -639,9 +538,7 @@
 
     function renderNationalSvg(baseList) {
       const group = document.getElementById("nationalSvgGroup");
-      // 경기도가 배경에 깔리도록 정렬
       const ordered = [...NATIONAL_SVG_NODES].sort((a, b) => (b.behind ? 1 : 0) - (a.behind ? 1 : 0));
-
       group.innerHTML = ordered.map(node => {
         const count = baseList.filter(c => c.province === node.name).length;
         const fill = count > 0 ? node.color : "#f1f5f9";
@@ -704,7 +601,7 @@
 
       let html = `
         <button onclick="selectDistrict(null)"
-          class="p-2.5 rounded-xl border text-left transition flex items-center justify-between ${!selectedDistrict ? 'bg-blue-600 text-white border-blue-600 font-bold shadow-xs' : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'}">
+          class="p-2.5 rounded-xl border text-left transition flex items-center justify-between ${!selectedDistrict ? 'bg-blue-600 text-white border-blue-600 font-bold' : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'}">
           <span class="text-xs">전체 보기</span>
           <span class="text-[11px] px-1.5 py-0.5 rounded-full ${!selectedDistrict ? 'bg-blue-500 text-white' : 'bg-slate-100 text-slate-600'}">${allCount}</span>
         </button>
@@ -715,7 +612,7 @@
         const isSelected = selectedDistrict === dist;
         return `
           <button onclick="selectDistrict('${dist}')"
-            class="p-2.5 rounded-xl border text-left transition flex items-center justify-between ${isSelected ? 'bg-blue-600 text-white border-blue-600 font-bold shadow-xs' : (count > 0 ? 'bg-blue-50/70 border-blue-300 text-slate-900 font-semibold hover:bg-blue-100/70' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50')}">
+            class="p-2.5 rounded-xl border text-left transition flex items-center justify-between ${isSelected ? 'bg-blue-600 text-white border-blue-600 font-bold' : (count > 0 ? 'bg-blue-50/70 border-blue-300 text-slate-900 font-semibold hover:bg-blue-100/70' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50')}">
             <span class="text-xs truncate">${dist}</span>
             ${count > 0 ? `<span class="text-[11px] font-bold px-1.5 py-0.5 rounded-full ${isSelected ? 'bg-white text-blue-600' : 'bg-blue-600 text-white'}">${count}</span>` : ''}
           </button>
@@ -725,9 +622,6 @@
       container.innerHTML = html;
     }
 
-    // ==========================================
-    // 6. 고객 리스트 및 통계 렌더링
-    // ==========================================
     function renderCustomerList() {
       let list = getFilteredCustomers(false);
       const sortBy = document.getElementById("sortSelect").value;
@@ -739,7 +633,6 @@
         return 0;
       });
 
-      // 헤더 텍스트 업데이트
       const titleEl = document.getElementById("listTitle");
       if (selectedDistrict) {
         titleEl.textContent = `${selectedProvince} ${selectedDistrict} 고객 리스트`;
@@ -766,7 +659,6 @@
       container.innerHTML = list.map(c => {
         const isCorp = c.type === "CORP";
         const policies = c.policies || [];
-        // 가장 임박한 만기 계산
         let urgentBadge = "";
         policies.forEach(p => {
           const dday = calcDday(p.expiry);
@@ -812,7 +704,6 @@
       const corpCnt = customers.filter(c => c.type === "CORP").length;
       const indivCnt = customers.filter(c => c.type === "INDIV").length;
       const totalPolicies = customers.reduce((acc, c) => acc + (c.policies ? c.policies.length : 0), 0);
-
       document.getElementById("summaryStats").innerHTML = `
         <span>전체 <strong class="text-white">${customers.length}</strong></span>
         <span>법인 <strong class="text-blue-300">${corpCnt}</strong></span>
@@ -827,56 +718,26 @@
       renderCustomerList();
     }
 
-    // ==========================================
-    // 7. 네비게이션 및 필터 액션
-    // ==========================================
-    function resetToNational() {
-      selectedProvince = null;
-      selectedDistrict = null;
-      renderAll();
-    }
-
-    function selectProvince(prov) {
-      selectedProvince = prov;
-      selectedDistrict = null;
-      renderAll();
-    }
-
-    function selectDistrict(dist) {
-      selectedDistrict = (selectedDistrict === dist) ? null : dist;
-      renderAll();
-    }
-
+    function resetToNational() { selectedProvince = null; selectedDistrict = null; renderAll(); }
+    function selectProvince(prov) { selectedProvince = prov; selectedDistrict = null; renderAll(); }
+    function selectDistrict(dist) { selectedDistrict = (selectedDistrict === dist) ? null : dist; renderAll(); }
     function goBackLevel() {
-      if (selectedDistrict) {
-        selectedDistrict = null;
-      } else if (selectedProvince) {
-        selectedProvince = null;
-      }
+      if (selectedDistrict) selectedDistrict = null;
+      else if (selectedProvince) selectedProvince = null;
       renderAll();
     }
-
     function setTypeFilter(type) {
       typeFilter = type;
       ["ALL", "CORP", "INDIV"].forEach(t => {
         const btn = document.getElementById(`filter-${t}`);
-        if (t === type) {
-          btn.className = "px-3 py-1 rounded-full font-medium transition bg-blue-600 text-white";
-        } else {
-          btn.className = "px-3 py-1 rounded-full font-medium transition bg-slate-700 text-slate-300 hover:bg-slate-600";
-        }
+        btn.className = t === type
+          ? "px-3 py-1 rounded-full font-medium transition bg-blue-600 text-white"
+          : "px-3 py-1 rounded-full font-medium transition bg-slate-700 text-slate-300 hover:bg-slate-600";
       });
       renderAll();
     }
+    function clearSearch() { document.getElementById("globalSearch").value = ""; renderAll(); }
 
-    function clearSearch() {
-      document.getElementById("globalSearch").value = "";
-      renderAll();
-    }
-
-    // ==========================================
-    // 8. 고객 상세 모달 & 보험 관리
-    // ==========================================
     function openDetailModal(id) {
       const c = customers.find(item => item.id === id);
       if (!c) return;
@@ -932,7 +793,7 @@
         }
 
         return `
-          <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs flex flex-col gap-1.5">
+          <div class="bg-white border border-slate-200 rounded-xl p-3.5 flex flex-col gap-1.5">
             <div class="flex items-start justify-between gap-2">
               <div>
                 <span class="text-xs font-bold text-blue-600">${p.insurer}</span>
@@ -953,9 +814,7 @@
       }).join("");
     }
 
-    function openPolicyForm() {
-      document.getElementById("policyAddForm").classList.remove("hidden");
-    }
+    function openPolicyForm() { document.getElementById("policyAddForm").classList.remove("hidden"); }
     function closePolicyForm() {
       document.getElementById("policyAddForm").classList.add("hidden");
       ["polInsurer", "polName", "polNumber", "polPremium", "polExpiry", "polNote"].forEach(id => {
@@ -968,15 +827,10 @@
       if (!c) return;
       const insurer = document.getElementById("polInsurer").value.trim();
       const name = document.getElementById("polName").value.trim();
-      if (!insurer || !name) {
-        alert("보험사와 상품명을 입력해 주세요.");
-        return;
-      }
+      if (!insurer || !name) { alert("보험사와 상품명을 입력해 주세요."); return; }
       if (!c.policies) c.policies = [];
       c.policies.push({
-        id: "pol-" + Date.now(),
-        insurer,
-        name,
+        id: "pol-" + Date.now(), insurer, name,
         number: document.getElementById("polNumber").value.trim(),
         premium: document.getElementById("polPremium").value.trim(),
         expiry: document.getElementById("polExpiry").value,
@@ -998,9 +852,6 @@
       renderAll();
     }
 
-    // ==========================================
-    // 9. 고객 등록 / 수정 / 삭제 모달
-    // ==========================================
     function initProvinceSelect() {
       const provSelect = document.getElementById("custProvince");
       provSelect.innerHTML = Object.keys(KOREA_REGIONS).map(p => `<option value="${p}">${p}</option>`).join("");
@@ -1031,9 +882,7 @@
       if (useCurrentRegion && selectedProvince) {
         document.getElementById("custProvince").value = selectedProvince;
         updateFormDistrictOptions();
-        if (selectedDistrict) {
-          document.getElementById("custDistrict").value = selectedDistrict;
-        }
+        if (selectedDistrict) document.getElementById("custDistrict").value = selectedDistrict;
       } else {
         document.getElementById("custProvince").value = "서울특별시";
         updateFormDistrictOptions();
@@ -1048,7 +897,6 @@
       document.getElementById("formModalTitle").textContent = "고객 정보 수정";
       document.getElementById("custType").value = c.type;
       toggleCorpFields();
-
       document.getElementById("custName").value = c.name;
       document.getElementById("custProvince").value = c.province;
       updateFormDistrictOptions();
@@ -1059,13 +907,10 @@
       document.getElementById("custBizInfo").value = c.bizInfo || "";
       document.getElementById("custEmployees").value = c.employees || "";
       document.getElementById("custMemo").value = c.memo || "";
-
       document.getElementById("customerFormModal").classList.remove("hidden");
     }
 
-    function closeCustomerModal() {
-      document.getElementById("customerFormModal").classList.add("hidden");
-    }
+    function closeCustomerModal() { document.getElementById("customerFormModal").classList.add("hidden"); }
 
     function handleSaveCustomer(e) {
       e.preventDefault();
@@ -1093,12 +938,7 @@
           renderAll();
         }
       } else {
-        const newCust = {
-          id: "cust-" + Date.now(),
-          ...payload,
-          policies: []
-        };
-        customers.unshift(newCust);
+        customers.unshift({ id: "cust-" + Date.now(), ...payload, policies: [] });
         saveCustomers();
         closeCustomerModal();
         renderAll();
@@ -1113,17 +953,13 @@
       renderAll();
     }
 
-    // ==========================================
-    // 10. 데이터 백업 (JSON 내보내기 / 불러오기)
-    // ==========================================
     function exportData() {
       const dataStr = JSON.stringify(customers, null, 2);
       const blob = new Blob([dataStr], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      const today = new Date().toISOString().slice(0, 10);
       a.href = url;
-      a.download = `고객지도CRM_백업_${today}.json`;
+      a.download = `고객지도CRM_백업_${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
     }
@@ -1153,7 +989,6 @@
       reader.readAsText(file);
     }
 
-    // 초기 실행
     loadCustomers();
     initProvinceSelect();
     renderAll();
