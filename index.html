@@ -17,11 +17,12 @@
       transition: all 0.2s ease;
       cursor: pointer;
     }
-    .map-region:hover {
-      filter: brightness(0.94);
-      transform: translateY(-1px);
+    .map-region:hover .region-shape {
+      filter: brightness(0.92);
+      stroke: #1e3a8a;
+      stroke-width: 2.2;
     }
-    .map-region.active {
+    .map-region.active .region-shape {
       stroke: #1d4ed8;
       stroke-width: 2.5px;
       filter: drop-shadow(0 4px 6px rgba(37, 99, 235, 0.25));
@@ -183,23 +184,31 @@
           </button>
         </div>
 
-        <div class="flex-1 flex flex-col items-center justify-center bg-slate-50/70 rounded-xl border border-slate-200/70 p-3 relative min-h-[380px]">
+        <div class="flex-1 flex flex-col items-center justify-center bg-sky-50/40 rounded-xl border border-slate-200/80 p-3 relative min-h-[410px]">
+          <!-- 1단계: 전국 17개 시·도 지형 다각형 SVG 지도 -->
           <div id="nationalMapView" class="w-full flex flex-col items-center">
-            <p class="text-xs text-slate-500 mb-2">시·도를 클릭하면 해당 지역의 세부 구역과 고객 리스트가 나타납니다.</p>
-            <svg viewBox="0 0 420 520" class="w-full max-w-[350px] h-auto select-none">
-              <rect x="0" y="0" width="420" height="520" fill="#f8fafc" rx="12" />
+            <p class="text-xs text-slate-500 mb-2">시·도 지도를 클릭하면 세부 구역과 고객 리스트가 나타납니다.</p>
+            <svg viewBox="0 0 420 530" class="w-full max-w-[365px] h-auto select-none">
+              <rect x="0" y="0" width="420" height="530" fill="#f0f9ff" rx="14" />
+              <!-- 바다 느낌 가이드 선 -->
+              <line x1="25" y1="448" x2="395" y2="448" stroke="#bae6fd" stroke-dasharray="5 5" stroke-width="1.2" />
+              <text x="365" y="464" font-size="9" fill="#7dd3fc" font-weight="600">남해</text>
+              <text x="355" y="135" font-size="9" fill="#7dd3fc" font-weight="600">동해</text>
+              <text x="24" y="240" font-size="9" fill="#7dd3fc" font-weight="600">서해</text>
               <g id="nationalSvgGroup"></g>
             </svg>
           </div>
 
+          <!-- 2단계 (서울 선택 시): 서울시 25개 자치구 일러스트 지도 -->
           <div id="seoulMapView" class="hidden w-full flex flex-col items-center">
             <p class="text-xs text-slate-500 mb-2">서울시 <strong>자치구</strong>를 클릭해 해당 구의 고객을 확인하세요.</p>
-            <svg viewBox="0 0 500 410" class="w-full max-w-[420px] h-auto select-none">
+            <svg viewBox="0 0 500 410" class="w-full max-w-[420px] h-auto select-none bg-white/70 rounded-xl">
               <path d="M 15,155 Q 110,185 170,225 T 285,255 T 395,205 T 490,190" fill="none" stroke="#bae6fd" stroke-width="14" stroke-linecap="round" />
               <g id="seoulSvgGroup"></g>
             </svg>
           </div>
 
+          <!-- 2단계 (서울 외 시·도 선택 시): 시·군·구 타일 맵 -->
           <div id="provinceGridView" class="hidden w-full self-start">
             <p class="text-xs text-slate-500 mb-3" id="provinceGuideText">시·군·구를 선택하세요.</p>
             <div id="districtTiles" class="grid grid-cols-3 sm:grid-cols-4 gap-2"></div>
@@ -208,8 +217,8 @@
 
         <div class="mt-3 flex items-center justify-between text-[11px] text-slate-500 px-1">
           <div class="flex items-center gap-2">
-            <span class="inline-block w-3 h-3 rounded bg-blue-100 border border-blue-400"></span> 고객 보유 지역
-            <span class="inline-block w-3 h-3 rounded bg-slate-100 border border-slate-300 ml-1"></span> 미등록 지역
+            <span class="inline-block w-3 h-3 rounded bg-blue-200 border border-blue-500"></span> 고객 보유 시·도
+            <span class="inline-block w-3 h-3 rounded bg-slate-100 border border-slate-300 ml-1"></span> 미등록 시·도
           </div>
           <span>* 숫자 배지 = 등록 고객 수</span>
         </div>
@@ -304,7 +313,7 @@
         <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/80 space-y-2.5">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">기본 및 사업장 정보</span>
-            <a id="detailMapLink" href="#" target="_blank" class="text-xs text-blue-600 hover:underline font-medium flex items-center gap-1">
+            <a id="detailMapLink" href="#" target="_blank" class="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg hover:bg-emerald-100 font-semibold flex items-center gap-1">
               🗺️ 네이버지도 위치보기 ↗
             </a>
           </div>
@@ -484,7 +493,6 @@
     };
 
     let usersReady = false;
-    let customersReady = false;
 
     window.dbSetUser = async (userObj) => {
       await setDoc(doc(db, "users", userObj.id), userObj);
@@ -499,12 +507,10 @@
       await deleteDoc(doc(db, "customers", custId));
     };
 
-    // 회원(가입 신청·승인) 실시간 구독
     onSnapshot(collection(db, "users"), async (snapshot) => {
       const list = [];
       snapshot.forEach((d) => list.push(d.data()));
 
-      // 최초 DB가 비어 있으면 기본 admin 계정 생성
       if (list.length === 0 && !usersReady) {
         usersReady = true;
         await setDoc(doc(db, "users", DEFAULT_ADMIN.id), DEFAULT_ADMIN);
@@ -512,22 +518,18 @@
       }
       usersReady = true;
 
-      // admin 계정이 없다면 보장
       if (!list.some(u => u.id === "admin")) {
         list.unshift(DEFAULT_ADMIN);
       }
-
       window.setUsersFromCloud(list);
     }, (err) => {
       console.error("Users sync error:", err);
       alert("Firebase 회원 DB 연결을 확인해 주세요. (Firestore 규칙 및 프로젝트 설정)");
     });
 
-    // 고객 및 보험 데이터 실시간 구독
     onSnapshot(collection(db, "customers"), (snapshot) => {
       const list = [];
       snapshot.forEach((d) => list.push(d.data()));
-      customersReady = true;
       window.setCustomersFromCloud(list);
     }, (err) => {
       console.error("Customers sync error:", err);
@@ -566,24 +568,93 @@
       "제주특별자치도": ["제주시","서귀포시"]
     };
 
-    const NATIONAL_SVG_NODES = [
-      { name: "인천광역시", short: "인천", x: 55, y: 105, w: 54, h: 44, color: "#bae6fd" },
-      { name: "서울특별시", short: "서울", x: 115, y: 95, w: 52, h: 42, color: "#93c5fd" },
-      { name: "경기도", short: "경기", x: 112, y: 50, w: 85, h: 115, color: "#dbeafe", behind: true },
-      { name: "강원특별자치도", short: "강원", x: 205, y: 45, w: 120, h: 115, color: "#d1fae5" },
-      { name: "충청남도", short: "충남", x: 68, y: 175, w: 86, h: 85, color: "#fef3c7" },
-      { name: "세종특별자치시", short: "세종", x: 158, y: 185, w: 42, h: 36, color: "#fde68a" },
-      { name: "대전광역시", short: "대전", x: 158, y: 225, w: 46, h: 38, color: "#fcd34d" },
-      { name: "충청북도", short: "충북", x: 208, y: 168, w: 72, h: 90, color: "#fef9c3" },
-      { name: "경상북도", short: "경북", x: 285, y: 168, w: 95, h: 115, color: "#e0e7ff" },
-      { name: "대구광역시", short: "대구", x: 288, y: 288, w: 52, h: 42, color: "#c7d2fe" },
-      { name: "전북특별자치도", short: "전북", x: 82, y: 268, w: 96, h: 72, color: "#fce7f3" },
-      { name: "광주광역시", short: "광주", x: 92, y: 346, w: 48, h: 38, color: "#fbcfe8" },
-      { name: "전라남도", short: "전남", x: 65, y: 388, w: 115, h: 75, color: "#fae8ff" },
-      { name: "경상남도", short: "경남", x: 205, y: 290, w: 80, h: 105, color: "#ffedd5" },
-      { name: "울산광역시", short: "울산", x: 345, y: 295, w: 48, h: 45, color: "#fed7aa" },
-      { name: "부산광역시", short: "부산", x: 315, y: 346, w: 62, h: 45, color: "#fdba74" },
-      { name: "제주특별자치도", short: "제주", x: 85, y: 472, w: 80, h: 34, color: "#ccfbf1" }
+    // 전국 17개 시·도 실제 지형에 가까운 다각형(polygon) 좌표 (viewBox 420x530)
+    const NATIONAL_SVG_POLYGONS = [
+      {
+        name: "강원특별자치도", short: "강원",
+        points: "168,26 226,20 282,36 336,68 350,108 322,145 272,158 212,150 172,118",
+        labelX: 256, labelY: 92, badgeX: 306, badgeY: 66, color: "#bbf7d0"
+      },
+      {
+        name: "경기도", short: "경기",
+        points: "105,42 168,26 172,118 198,144 176,178 134,174 102,148 88,108",
+        labelX: 142, labelY: 96, badgeX: 162, badgeY: 64, color: "#bfdbfe"
+      },
+      {
+        name: "서울특별시", short: "서울",
+        points: "126,112 152,110 156,128 130,132",
+        labelX: 141, labelY: 124, badgeX: 158, badgeY: 112, color: "#60a5fa"
+      },
+      {
+        name: "인천광역시", short: "인천",
+        points: "72,96 104,92 112,126 84,136 62,118",
+        labelX: 86, labelY: 116, badgeX: 102, badgeY: 102, color: "#7dd3fc"
+      },
+      {
+        name: "충청북도", short: "충북",
+        points: "176,146 212,150 256,162 248,218 202,232 174,205 166,174",
+        labelX: 210, labelY: 192, badgeX: 236, badgeY: 172, color: "#fef08a"
+      },
+      {
+        name: "충청남도", short: "충남",
+        points: "86,168 134,174 174,205 162,246 112,256 76,232 58,204 72,182",
+        labelX: 116, labelY: 214, badgeX: 148, badgeY: 194, color: "#fde68a"
+      },
+      {
+        name: "세종특별자치시", short: "세종",
+        points: "152,208 174,206 176,226 154,228",
+        labelX: 165, labelY: 220, badgeX: 178, badgeY: 212, color: "#facc15"
+      },
+      {
+        name: "대전광역시", short: "대전",
+        points: "162,230 186,228 190,248 166,250",
+        labelX: 176, labelY: 242, badgeX: 192, badgeY: 235, color: "#fbbf24"
+      },
+      {
+        name: "경상북도", short: "경북",
+        points: "256,162 322,145 352,188 346,258 314,292 268,286 244,244 248,218",
+        labelX: 296, labelY: 224, badgeX: 332, badgeY: 185, color: "#c7d2fe"
+      },
+      {
+        name: "대구광역시", short: "대구",
+        points: "266,272 298,270 304,298 272,302",
+        labelX: 285, labelY: 290, badgeX: 304, badgeY: 278, color: "#a5b4fc"
+      },
+      {
+        name: "전북특별자치도", short: "전북",
+        points: "78,256 112,256 162,246 184,278 166,318 112,324 72,298",
+        labelX: 124, labelY: 288, badgeX: 158, badgeY: 268, color: "#fbcfe8"
+      },
+      {
+        name: "광주광역시", short: "광주",
+        points: "96,334 124,332 128,354 100,356",
+        labelX: 112, labelY: 348, badgeX: 130, badgeY: 338, color: "#f9a8d4"
+      },
+      {
+        name: "전라남도", short: "전남",
+        points: "54,322 86,318 112,324 166,318 182,358 158,408 106,422 62,396 42,356",
+        labelX: 116, labelY: 382, badgeX: 156, badgeY: 360, color: "#f5d0fe"
+      },
+      {
+        name: "경상남도", short: "경남",
+        points: "184,278 244,284 272,302 288,338 268,386 214,394 178,364 166,318",
+        labelX: 226, labelY: 342, badgeX: 264, badgeY: 324, color: "#fed7aa"
+      },
+      {
+        name: "울산광역시", short: "울산",
+        points: "314,292 346,286 356,318 324,328",
+        labelX: 335, labelY: 312, badgeX: 350, badgeY: 298, color: "#fdba74"
+      },
+      {
+        name: "부산광역시", short: "부산",
+        points: "288,338 324,328 338,358 312,378 282,368",
+        labelX: 310, labelY: 356, badgeX: 330, badgeY: 342, color: "#fb923c"
+      },
+      {
+        name: "제주특별자치도", short: "제주",
+        points: "68,484 114,476 154,484 146,506 96,512 64,500",
+        labelX: 108, labelY: 498, badgeX: 146, badgeY: 484, color: "#99f6e4"
+      }
     ];
 
     const SEOUL_SVG_NODES = [
@@ -624,7 +695,6 @@
     let activeDetailCustomerId = null;
     let provinceSelectInitialized = false;
 
-    // Firestore 실시간 동기화 콜백
     window.setUsersFromCloud = function(list) {
       users = list;
       const savedSession = localStorage.getItem(SESSION_KEY);
@@ -722,9 +792,7 @@
       }
 
       const newUser = {
-        id,
-        pw,
-        name,
+        id, pw, name,
         dept: dept || "일반 구성원",
         role: "MEMBER",
         status: "PENDING",
@@ -867,12 +935,10 @@
       if (!u) return;
       await window.dbSetUser({ ...u, status: "APPROVED" });
     }
-
     async function rejectUser(userId) {
       if (!confirm("이 회원가입 신청을 거절(삭제)하시겠습니까?")) return;
       await window.dbDeleteUser(userId);
     }
-
     async function resetUserPassword(userId) {
       const u = users.find(item => item.id === userId);
       if (!u) return;
@@ -881,12 +947,10 @@
         alert("비밀번호가 '1234'로 초기화되었습니다.");
       }
     }
-
     async function removeUser(userId) {
       if (!confirm("이 구성원 계정을 삭제하시겠습니까? (등록된 고객 데이터는 유지됩니다)")) return;
       await window.dbDeleteUser(userId);
     }
-
     async function changeAdminPassword() {
       const newPw = document.getElementById("newAdminPw").value.trim();
       if (!newPw || newPw.length < 4) {
@@ -984,25 +1048,23 @@
 
     function renderNationalSvg(baseList) {
       const group = document.getElementById("nationalSvgGroup");
-      const ordered = [...NATIONAL_SVG_NODES].sort((a, b) => (b.behind ? 1 : 0) - (a.behind ? 1 : 0));
-      group.innerHTML = ordered.map(node => {
-        const count = baseList.filter(c => c.province === node.name).length;
-        const fill = count > 0 ? node.color : "#f1f5f9";
-        const stroke = count > 0 ? "#64748b" : "#cbd5e1";
-        const labelY = node.name === "경기도" ? node.y + 22 : node.y + node.h / 2 + 4;
-        const labelX = node.name === "경기도" ? node.x + node.w - 24 : node.x + node.w / 2;
+      group.innerHTML = NATIONAL_SVG_POLYGONS.map(reg => {
+        const count = baseList.filter(c => c.province === reg.name).length;
+        const fill = count > 0 ? reg.color : "#f1f5f9";
+        const stroke = count > 0 ? "#334155" : "#94a3b8";
 
         return `
-          <g class="map-region" onclick="selectProvince('${node.name}')">
-            <rect x="${node.x}" y="${node.y}" width="${node.w}" height="${node.h}" rx="10"
-              fill="${fill}" stroke="${stroke}" stroke-width="1.3" />
-            <text x="${labelX}" y="${labelY}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e293b">
-              ${node.short}
+          <g class="map-region" onclick="selectProvince('${reg.name}')">
+            <polygon class="region-shape" points="${reg.points}"
+              fill="${fill}" stroke="${stroke}" stroke-width="1.4" stroke-linejoin="round" />
+            <text x="${reg.labelX}" y="${reg.labelY}" text-anchor="middle"
+              font-size="11" font-weight="800" fill="#0f172a" pointer-events="none">
+              ${reg.short}
             </text>
             ${count > 0 ? `
-              <g transform="translate(${node.x + node.w - 12}, ${node.y + 4})">
-                <circle cx="0" cy="0" r="10" fill="#2563eb" />
-                <text x="0" y="3.5" text-anchor="middle" font-size="10" font-weight="800" fill="#ffffff">${count}</text>
+              <g transform="translate(${reg.badgeX}, ${reg.badgeY})" pointer-events="none">
+                <circle cx="0" cy="0" r="9.5" fill="#2563eb" stroke="#ffffff" stroke-width="1.5" />
+                <text x="0" y="3.5" text-anchor="middle" font-size="9.5" font-weight="800" fill="#ffffff">${count}</text>
               </g>
             ` : ''}
           </g>
@@ -1020,7 +1082,7 @@
 
         return `
           <g class="map-region ${isSelected ? 'active' : ''}" onclick="selectDistrict('${node.name}')">
-            <rect x="${node.x}" y="${node.y}" width="${node.w}" height="${node.h}" rx="8"
+            <rect class="region-shape" x="${node.x}" y="${node.y}" width="${node.w}" height="${node.h}" rx="8"
               fill="${fill}" stroke="${stroke}" stroke-width="${isSelected ? 2.5 : 1.2}" />
             <text x="${node.x + node.w / 2}" y="${node.y + node.h / 2 + 4}" text-anchor="middle"
               font-size="10.5" font-weight="700" fill="#0f172a">
@@ -1132,12 +1194,18 @@
               </div>
             </div>
 
-            <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between">
+            <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
               <div class="flex items-center gap-2">
                 <span class="text-xs font-semibold text-blue-700">🛡️ 보험 ${policies.length}건</span>
-                ${currentUser && currentUser.role === 'ADMIN' ? `<span class="text-[11px] text-slate-400">· 담당: ${c.ownerName || '-'}</span>` : ''}
+                ${currentUser && currentUser.role === 'ADMIN' ? `<span class="text-[11px] text-slate-400">· ${c.ownerName || '-'}</span>` : ''}
               </div>
-              <span class="text-[11px] text-slate-400 group-hover:text-blue-600 font-medium">상세보기 →</span>
+              <div class="flex items-center gap-2">
+                <a href="https://map.naver.com/v5/search/${encodeURIComponent(c.address)}" target="_blank" onclick="event.stopPropagation()"
+                  class="text-[11px] bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-semibold px-2 py-0.5 rounded transition">
+                  🗺️ 네이버지도
+                </a>
+                <span class="text-[11px] text-slate-400 group-hover:text-blue-600 font-medium">상세 →</span>
+              </div>
             </div>
           </div>
         `;
