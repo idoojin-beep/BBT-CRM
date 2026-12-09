@@ -16,6 +16,7 @@
     }
     .pastel-region {
       cursor: pointer;
+      vector-effect: non-scaling-stroke;
       stroke: #64748b;
       stroke-width: 0.75px;
       stroke-linejoin: round;
@@ -166,7 +167,7 @@
     </header>
 
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
-      <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 flex flex-col">
+      <section class="lg:col-span-6 bg-white rounded-2xl border border-slate-200/90 shadow-sm p-3 flex flex-col">
         <div class="flex items-center justify-between mb-3 pb-2.5 border-b border-slate-100">
           <div class="flex items-center gap-1.5 text-sm font-bold text-slate-800" id="mapBreadcrumb">
             <button onclick="resetToNational()" class="text-blue-600 hover:underline">전국</button>
@@ -176,18 +177,24 @@
           </button>
         </div>
 
-        <div class="flex-1 bg-[#f9fbfd] rounded-xl border border-slate-200/80 p-2 flex items-center justify-center min-h-[440px] relative">
+        <div class="flex-1 bg-[#f9fbfd] rounded-xl border border-slate-200/80 p-1 flex items-center justify-center min-h-[440px] relative overflow-hidden">
           <div id="mapStatusNotice" class="text-xs text-slate-400">지도를 불러오는 중...</div>
-          <svg id="pastelMapSvg" viewBox="0 0 460 540" class="hidden w-full h-auto max-h-[520px]"></svg>
+          <svg id="pastelMapSvg" viewBox="0 0 520 640" class="hidden w-full h-auto select-none" style="touch-action: pan-y"></svg>
+          <div id="mapControls" class="hidden absolute top-2 right-2 flex flex-col gap-1.5">
+            <button type="button" onclick="mapZoomBy(1.6)" aria-label="확대" class="w-9 h-9 rounded-lg bg-white/95 border border-slate-300 text-slate-700 text-lg font-bold shadow-sm hover:bg-slate-50">+</button>
+            <button type="button" onclick="mapZoomBy(1 / 1.6)" aria-label="축소" class="w-9 h-9 rounded-lg bg-white/95 border border-slate-300 text-slate-700 text-lg font-bold shadow-sm hover:bg-slate-50">−</button>
+            <button type="button" onclick="mapZoomReset()" aria-label="원래 크기" class="w-9 h-9 rounded-lg bg-white/95 border border-slate-300 text-slate-600 text-sm font-semibold shadow-sm hover:bg-slate-50">↺</button>
+          </div>
         </div>
 
         <div class="mt-3 flex items-center justify-between text-[11px] text-slate-500 px-0.5">
           <span id="mapStatusSub">파스텔 경계 지도 · 지역 클릭 시 이동</span>
           <span>배지 숫자 = 고객 수</span>
         </div>
+        <p class="mt-1 text-[11px] text-slate-400 px-0.5">두 손가락으로 확대·축소하고 드래그로 이동합니다. (PC: Ctrl+마우스 휠 또는 + − 버튼) 제주도와 울릉도·독도는 보기 쉽게 본토 가까이에 배치했습니다.</p>
       </section>
 
-      <section class="lg:col-span-7 flex flex-col gap-3.5">
+      <section class="lg:col-span-6 flex flex-col gap-3.5">
         <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 flex flex-wrap items-center justify-between gap-2">
           <div>
             <div class="flex items-center gap-2">
@@ -204,7 +211,7 @@
           </select>
         </div>
 
-        <div id="customerListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        <div id="customerListContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-3"></div>
       </section>
     </main>
   </div>
@@ -507,7 +514,11 @@
     });
 
     window.fb = {
-      login: (id, pw) => signInWithEmailAndPassword(auth, toEmail(id), pw),
+      login: async (id, pw) => {
+        // 이전 시도에서 로그인 상태만 남아 있으면 먼저 정리해야 상태 변경 이벤트가 다시 발생합니다.
+        if (auth.currentUser) await signOut(auth);
+        return signInWithEmailAndPassword(auth, toEmail(id), pw);
+      },
 
       logout: () => signOut(auth),
 
@@ -543,6 +554,10 @@
             createdAt: new Date().toISOString().slice(0, 10)
           });
           await signOut(auth);
+        } catch (e) {
+          // 가입 도중 실패하면 로그인 상태가 남지 않도록 정리
+          try { await signOut(auth); } catch (_) {}
+          throw e;
         } finally {
           signupInProgress = false;
         }
@@ -655,6 +670,14 @@
     let geoLoaded = false;
     let geoLoading = false;
 
+    // Firebase 연결이 지연되면 '확인 중' 화면에서 멈추지 않고 안내를 표시
+    setTimeout(function () {
+      var b = document.getElementById("bootScreen");
+      if (b && !b.classList.contains("hidden")) {
+        b.textContent = "서버 연결이 지연되고 있습니다. 네트워크나 광고·보안 차단 프로그램을 확인한 뒤 새로고침해 주세요.";
+      }
+    }, 8000);
+
     /* ---------- 공통 유틸 ---------- */
     function escapeHtml(str) {
       if (str === null || str === undefined) return "";
@@ -688,6 +711,10 @@
           return "네트워크 연결을 확인해 주세요.";
         case "auth/weak-password":
           return "비밀번호는 6자 이상이어야 합니다.";
+        case "auth/configuration-not-found":
+          return "Firebase 콘솔의 Authentication이 아직 시작되지 않았습니다. Authentication → 시작하기 → 이메일/비밀번호를 사용 설정해 주세요.";
+        case "app/not-ready":
+          return "서버 연결이 아직 준비되지 않았습니다. 잠시 후 새로고침해 주세요.";
         case "auth/operation-not-allowed":
           return "Firebase 콘솔에서 이메일/비밀번호 로그인이 활성화되지 않았습니다.";
         default:
@@ -745,19 +772,20 @@
         geoProvinces = provData.features.map(f => {
           const rawName = f.properties?.name || "";
           const normName = PROV_NAME_MAP[rawName] || rawName;
-          return { ...f, properties: { ...f.properties, normName } };
+          return relocateIslands({ ...f, properties: { ...f.properties, normName } });
         });
 
         geoMunicipalities = muniData.features.map(f => {
           const code = String(f.properties?.code || "");
           const name = f.properties?.name || "";
           const { provName, group } = normalizeMunicipality(name, code);
-          return { ...f, properties: { ...f.properties, name, group, provName } };
+          return relocateIslands({ ...f, properties: { ...f.properties, name, group, provName } });
         });
 
         geoLoaded = true;
         if (noticeEl) noticeEl.classList.add("hidden");
         document.getElementById("pastelMapSvg").classList.remove("hidden");
+        document.getElementById("mapControls").classList.remove("hidden");
         renderMap();
       } catch (err) {
         console.error(err);
@@ -862,6 +890,7 @@
       errEl.classList.add("hidden");
       btn.disabled = true;
       try {
+        if (!window.fb) throw { code: "app/not-ready" };
         await window.fb.login(id, pw);
         // 이후 흐름은 onProfile 콜백에서 처리
       } catch (err) {
@@ -899,6 +928,8 @@
       } catch (err) {
         if (err.code === "app/id-taken" || err.code === "auth/invalid-credential" || err.code === "auth/wrong-password") {
           showErr("이미 사용 중인 아이디입니다.");
+        } else if (err.code === "permission-denied") {
+          showErr("가입 정보를 저장할 권한이 없습니다. Firestore 규칙이 게시되었는지 확인해 주세요.");
         } else {
           showErr(authErrorMessage(err.code));
         }
@@ -1171,6 +1202,85 @@
     }
 
     /* ---------- 지도 렌더링 ---------- */
+    const MAP_W = 520;
+    const MAP_H = 640;
+
+    // 겹치기 쉬운 시·도 라벨 위치 보정 [경도, 위도]
+    const LABEL_ANCHORS = {
+      "경기도": [127.5, 37.78],
+      "서울특별시": [126.99, 37.56],
+      "인천광역시": [126.42, 37.42],
+      "세종특별자치시": [127.1, 36.64],
+      "대전광역시": [127.42, 36.28]
+    };
+
+    let mapKey = null;
+
+    function shiftCoords(coords, dx, dy) {
+      return coords.map(c => (typeof c[0] === "number" ? [c[0] + dx, c[1] + dy] : shiftCoords(c, dx, dy)));
+    }
+
+    // 제주도와 울릉도·독도를 본토 가까이로 옮겨 지도를 크게 볼 수 있게 함 (실제 위치와 다름)
+    function relocateIslands(f) {
+      const p = f.properties || {};
+      const isProv = !!p.normName;
+      const isJeju = isProv && p.normName === "제주특별자치도";
+      const hasUlleung = (isProv && p.normName === "경상북도") || (!isProv && p.name === "울릉군");
+      if (!isJeju && !hasUlleung) return f;
+
+      const g = f.geometry;
+      if (!g) return f;
+      const polys = g.type === "Polygon" ? [g.coordinates] : (g.type === "MultiPolygon" ? g.coordinates : null);
+      if (!polys) return f;
+
+      const moved = polys.map(poly => {
+        if (isJeju) return shiftCoords(poly, -0.5, 0.45);
+        const ring = poly[0] || [];
+        if (ring.length === 0) return poly;
+        let sum = 0;
+        ring.forEach(pt => { sum += pt[0]; });
+        const lon = sum / ring.length;
+        if (lon > 131.5) return shiftCoords(poly, -1.5, -0.1);   // 독도
+        if (lon > 130.3) return shiftCoords(poly, -0.75, 0);     // 울릉도
+        return poly;
+      });
+      return { ...f, geometry: { type: "MultiPolygon", coordinates: moved } };
+    }
+
+    // 확대/축소/이동: 두 손가락 핀치, 드래그, Ctrl+휠, 버튼
+    const mapZoom = d3.zoom()
+      .scaleExtent([1, 14])
+      .extent([[0, 0], [MAP_W, MAP_H]])
+      .translateExtent([[0, 0], [MAP_W, MAP_H]])
+      .filter(function (event) {
+        if (event.type === "wheel") return event.ctrlKey || event.metaKey;
+        if (event.type === "dblclick") return false;
+        if (event.type && event.type.indexOf("touch") === 0) {
+          return (event.touches && event.touches.length >= 2) || d3.zoomTransform(this).k > 1.001;
+        }
+        return !event.button;
+      })
+      .on("zoom", function (event) { applyMapTransform(event.transform); });
+
+    function applyMapTransform(t) {
+      const svg = d3.select("#pastelMapSvg");
+      svg.select("#mapZoomLayer").attr("transform", t.toString());
+      // 라벨은 확대해도 같은 크기로 유지
+      svg.selectAll(".map-label-group").attr("transform", function () {
+        const cx = this.getAttribute("data-cx");
+        const cy = this.getAttribute("data-cy");
+        return `translate(${cx}, ${cy}) scale(${1 / t.k})`;
+      });
+      svg.style("touch-action", t.k > 1.001 ? "none" : "pan-y");
+    }
+
+    function mapZoomBy(factor) {
+      d3.select("#pastelMapSvg").transition().duration(180).call(mapZoom.scaleBy, factor);
+    }
+    function mapZoomReset() {
+      d3.select("#pastelMapSvg").transition().duration(220).call(mapZoom.transform, d3.zoomIdentity);
+    }
+
     function renderMap() {
       const bcEl = document.getElementById("mapBreadcrumb");
       const backBtn = document.getElementById("backBtn");
@@ -1194,21 +1304,45 @@
       if (!geoLoaded || !geoProvinces || !geoMunicipalities) return;
 
       const svgEl = d3.select("#pastelMapSvg");
-      svgEl.selectAll("*").remove();
+      svgEl.call(mapZoom);
 
-      const width = 460;
-      const height = 540;
+      // 전국 ↔ 시·도 화면이 바뀔 때만 확대 상태를 초기화
+      const key = selectedProvince || "__national__";
+      if (key !== mapKey) {
+        mapKey = key;
+        svgEl.call(mapZoom.transform, d3.zoomIdentity);
+      }
+
+      svgEl.selectAll("*").remove();
+      const layer = svgEl.append("g").attr("id", "mapZoomLayer");
       const baseList = getFilteredCustomers(true);
+
+      const addLabel = (cx, cy, title, cnt, selected, fontSize) => {
+        const g = layer.append("g")
+          .attr("class", "map-label-group")
+          .attr("data-cx", cx)
+          .attr("data-cy", cy)
+          .attr("transform", `translate(${cx}, ${cy})`);
+
+        g.append("text").attr("text-anchor", "middle").attr("y", -3)
+          .style("font-size", fontSize).attr("class", "map-region-title").text(title);
+        g.append("rect").attr("x", -12).attr("y", 2).attr("width", 24).attr("height", 14).attr("rx", 7)
+          .attr("fill", selected ? "#1d4ed8" : (cnt > 0 ? "#2563eb" : "#f1f5f9"))
+          .attr("stroke", selected ? "#1e3a8a" : (cnt > 0 ? "#1d4ed8" : "#cbd5e1"))
+          .attr("stroke-width", 0.8);
+        g.append("text").attr("text-anchor", "middle").attr("y", 12.5).attr("class", "map-count-pill")
+          .attr("fill", selected || cnt > 0 ? "#ffffff" : "#64748b").text(cnt);
+      };
 
       if (!selectedProvince) {
         const counts = {};
         baseList.forEach(c => { counts[c.province] = (counts[c.province] || 0) + 1; });
 
         const fc = { type: "FeatureCollection", features: geoProvinces };
-        const projection = d3.geoMercator().fitExtent([[18, 18], [width - 18, height - 18]], fc);
+        const projection = d3.geoMercator().fitExtent([[10, 10], [MAP_W - 10, MAP_H - 10]], fc);
         const pathGen = d3.geoPath().projection(projection);
 
-        svgEl.selectAll("path")
+        layer.selectAll("path")
           .data(geoProvinces)
           .join("path")
           .attr("d", pathGen)
@@ -1217,18 +1351,11 @@
           .on("click", (_, d) => selectProvince(d.properties.normName));
 
         geoProvinces.forEach(f => {
-          const [cx, cy] = pathGen.centroid(f);
-          if (!Number.isFinite(cx) || !Number.isFinite(cy)) return;
           const provName = f.properties.normName;
-          const cnt = counts[provName] || 0;
-          const g = svgEl.append("g").attr("class", "map-label-group").attr("transform", `translate(${cx}, ${cy})`);
-
-          g.append("text").attr("text-anchor", "middle").attr("y", -3).attr("class", "map-region-title").text(shortProvinceName(provName));
-          g.append("rect").attr("x", -13).attr("y", 2).attr("width", 26).attr("height", 14).attr("rx", 7)
-            .attr("fill", cnt > 0 ? "#2563eb" : "#f1f5f9")
-            .attr("stroke", cnt > 0 ? "#1d4ed8" : "#cbd5e1").attr("stroke-width", 0.8);
-          g.append("text").attr("text-anchor", "middle").attr("y", 12).attr("class", "map-count-pill")
-            .attr("fill", cnt > 0 ? "#ffffff" : "#64748b").text(cnt);
+          const anchor = LABEL_ANCHORS[provName];
+          const pos = anchor ? projection(anchor) : pathGen.centroid(f);
+          if (!pos || !Number.isFinite(pos[0]) || !Number.isFinite(pos[1])) return;
+          addLabel(pos[0], pos[1], shortProvinceName(provName), counts[provName] || 0, false, "11px");
         });
       } else {
         let targetFeatures = geoMunicipalities.filter(f => f.properties.provName === selectedProvince);
@@ -1245,10 +1372,10 @@
         });
 
         const fc = { type: "FeatureCollection", features: targetFeatures };
-        const projection = d3.geoMercator().fitExtent([[24, 24], [width - 24, height - 24]], fc);
+        const projection = d3.geoMercator().fitExtent([[14, 14], [MAP_W - 14, MAP_H - 14]], fc);
         const pathGen = d3.geoPath().projection(projection);
 
-        svgEl.selectAll("path")
+        layer.selectAll("path")
           .data(targetFeatures)
           .join("path")
           .attr("d", pathGen)
@@ -1256,9 +1383,9 @@
           .attr("class", d => `pastel-region ${selectedDistrict === d.properties.group ? "is-selected" : ""}`)
           .on("click", (_, d) => { if (d.properties.group) toggleDistrict(d.properties.group); });
 
-        // 같은 시(일반구 묶음)는 라벨을 하나만, 면적 가중 중심에 표시
+        // 일반구가 있는 시는 라벨을 하나만, 면적 가중 중심에 표시
         const groups = d3.group(targetFeatures, f => f.properties.group);
-        const labelFont = groups.size > 18 ? "9px" : "10px";
+        const labelFont = groups.size > 18 ? "9.5px" : "10.5px";
         groups.forEach((feats, gname) => {
           let sx = 0, sy = 0, sa = 0;
           feats.forEach(f => {
@@ -1267,19 +1394,11 @@
             if (Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(a)) { sx += x * a; sy += y * a; sa += a; }
           });
           if (!sa) return;
-          const cx = sx / sa, cy = sy / sa;
-          const cnt = distCounts[gname] || 0;
-          const isSel = selectedDistrict === gname;
-
-          const g = svgEl.append("g").attr("class", "map-label-group").attr("transform", `translate(${cx}, ${cy})`);
-          g.append("text").attr("text-anchor", "middle").attr("y", -3).style("font-size", labelFont).attr("class", "map-region-title").text(gname);
-          g.append("rect").attr("x", -11).attr("y", 2).attr("width", 22).attr("height", 13).attr("rx", 6.5)
-            .attr("fill", isSel ? "#1d4ed8" : (cnt > 0 ? "#2563eb" : "#f1f5f9"))
-            .attr("stroke", isSel ? "#1e3a8a" : (cnt > 0 ? "#1d4ed8" : "#cbd5e1")).attr("stroke-width", 0.8);
-          g.append("text").attr("text-anchor", "middle").attr("y", 11.5).style("font-size", "9px").attr("class", "map-count-pill")
-            .attr("fill", isSel || cnt > 0 ? "#ffffff" : "#64748b").text(cnt);
+          addLabel(sx / sa, sy / sa, gname, distCounts[gname] || 0, selectedDistrict === gname, labelFont);
         });
       }
+
+      applyMapTransform(d3.zoomTransform(svgEl.node()));
     }
 
     function renderListHeader() {
