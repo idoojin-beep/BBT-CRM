@@ -13,12 +13,6 @@
       color: #0f172a;
       -webkit-tap-highlight-color: transparent;
     }
-    .map-tile {
-      transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
-    }
-    .map-tile:hover {
-      transform: translateY(-1px);
-    }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
@@ -163,7 +157,7 @@
       </div>
     </header>
 
-    <!-- 본문: 좌측 정형 약식지도 + 우측 고객 리스트 -->
+    <!-- 본문: 좌측 보정 지도 + 우측 고객 리스트 -->
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
       <!-- 좌측 지도 패널 -->
       <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 flex flex-col">
@@ -172,24 +166,44 @@
             <button onclick="resetToNational()" class="text-blue-600 hover:underline">전국</button>
           </div>
           <button id="backBtn" onclick="goBackLevel()" class="hidden text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium px-2.5 py-1 rounded-md transition">
-            ← 이전 단계
+            ← 전국 지도
           </button>
         </div>
 
-        <div class="flex-1 bg-slate-50 rounded-xl border border-slate-200/80 p-3">
-          <!-- 1단계: 전국 시·도 타일 -->
-          <div id="nationalMapView">
-            <div class="flex items-center justify-between text-[11px] text-slate-400 mb-2 px-0.5">
-              <span>시·도를 선택해 구·군 보기</span>
-              <span>북→남 / 서→동</span>
+        <div class="flex-1 bg-slate-50 rounded-xl border border-slate-200/80 p-3 flex flex-col gap-3">
+          <!-- 1단계: 전국 시·도 지도 이미지 + 선택 버튼 -->
+          <div id="nationalMapView" class="space-y-3">
+            <div class="bg-white rounded-xl border border-slate-200 p-2 flex items-center justify-center min-h-[220px] relative overflow-hidden">
+              <img id="nationalMapImg" src="./korea-map.png" alt="전국 시·도 행정구역 지도"
+                class="max-h-[300px] w-auto object-contain rounded-lg"
+                onerror="this.classList.add('hidden'); document.getElementById('nationalMapFallback').classList.remove('hidden');" />
+              <div id="nationalMapFallback" class="hidden text-center p-4 text-xs text-slate-500">
+                <p class="font-semibold text-slate-700 mb-1">전국 지도 이미지(korea-map.png) 미연결</p>
+                <p>아래 시·도 버튼을 클릭하면 즉시 지역별 고객을 조회하고 세부 구·군으로 이동합니다.</p>
+              </div>
             </div>
-            <div id="nationalTileGrid" class="grid grid-cols-4 gap-2"></div>
+
+            <div>
+              <div class="flex items-center justify-between text-[11px] text-slate-500 mb-1.5 px-0.5">
+                <span>시·도 빠른 선택 (클릭 시 구·군 이동)</span>
+                <span>숫자 = 고객 수</span>
+              </div>
+              <div id="nationalTileGrid" class="grid grid-cols-4 gap-1.5"></div>
+            </div>
           </div>
 
-          <!-- 2단계: 시·군·구 타일 -->
-          <div id="provinceGridView" class="hidden">
-            <p class="text-xs text-slate-500 mb-2.5" id="provinceGuideText">시·군·구를 선택하세요.</p>
-            <div id="districtTiles" class="grid grid-cols-3 sm:grid-cols-4 gap-2"></div>
+          <!-- 2단계: 시·도 선택 시 세부 구·군 지도/목록 -->
+          <div id="provinceGridView" class="hidden space-y-3">
+            <div id="seoulMapBox" class="hidden bg-white rounded-xl border border-slate-200 p-2 flex items-center justify-center min-h-[200px]">
+              <img id="seoulMapImg" src="./seoul-map.png" alt="서울특별시 25개 자치구 행정구역도"
+                class="max-h-[270px] w-auto object-contain rounded-lg"
+                onerror="this.parentElement.classList.add('hidden');" />
+            </div>
+
+            <div>
+              <p class="text-xs text-slate-600 font-medium mb-2" id="provinceGuideText">시·군·구를 선택하세요.</p>
+              <div id="districtTiles" class="grid grid-cols-3 sm:grid-cols-4 gap-1.5"></div>
+            </div>
           </div>
         </div>
 
@@ -202,7 +216,7 @@
               <span class="inline-block w-2.5 h-2.5 rounded bg-white border border-slate-200"></span> 없음
             </span>
           </div>
-          <span>우측 상단 숫자 = 고객 수</span>
+          <span>클릭 시 목록 필터링</span>
         </div>
       </section>
 
@@ -945,16 +959,15 @@
           const isJeju = item.name === "제주특별자치도";
           return `
             <button onclick="selectProvince('${item.name}')"
-              class="map-tile ${isJeju ? "col-span-2" : ""} relative rounded-xl p-2.5 text-left border ${
+              class="${isJeju ? "col-span-2" : ""} relative rounded-lg px-2 py-1.5 text-left border transition ${
                 hasData
-                  ? "bg-blue-50/90 border-blue-400 hover:border-blue-600"
-                  : "bg-white border-slate-200 hover:border-slate-400"
+                  ? "bg-blue-50 border-blue-400 hover:border-blue-600 text-slate-900"
+                  : "bg-white border-slate-200 hover:border-slate-400 text-slate-700"
               }">
-              <span class="absolute top-1.5 right-1.5 text-[10px] font-bold px-1.5 py-0.2 rounded-full ${
+              <span class="text-xs font-bold">${item.short}</span>
+              <span class="float-right text-[10px] font-bold px-1.5 rounded-full ${
                 hasData ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-400"
               }">${cnt}</span>
-              <div class="font-bold text-sm text-slate-800">${item.short}</div>
-              <div class="text-[10px] text-slate-400 truncate mt-0.5">${item.name}</div>
             </button>
           `;
         }).join("");
@@ -968,6 +981,16 @@
         backBtn.classList.remove("hidden");
         natView.classList.add("hidden");
         provView.classList.remove("hidden");
+
+        const seoulMapBox = document.getElementById("seoulMapBox");
+        if (selectedProvince === "서울특별시") {
+          seoulMapBox.classList.remove("hidden");
+          const img = document.getElementById("seoulMapImg");
+          img.classList.remove("hidden");
+          seoulMapBox.classList.remove("hidden");
+        } else {
+          seoulMapBox.classList.add("hidden");
+        }
 
         document.getElementById("provinceGuideText").textContent =
           `${selectedProvince} 시·군·구 (${selectedDistrict ? selectedDistrict + " 선택됨" : "전체 보기"})`;
@@ -983,17 +1006,17 @@
           const hasData = cnt > 0;
           return `
             <button onclick="selectDistrict('${dist}')"
-              class="map-tile relative rounded-xl p-2 text-left border ${
+              class="relative rounded-lg px-2 py-1.5 text-left border transition ${
                 isSelected
                   ? "bg-blue-600 border-blue-700 text-white"
                   : hasData
-                    ? "bg-blue-50/90 border-blue-300 hover:border-blue-500 text-slate-800"
+                    ? "bg-blue-50 border-blue-300 hover:border-blue-500 text-slate-800"
                     : "bg-white border-slate-200 hover:border-slate-300 text-slate-700"
               }">
-              <span class="absolute top-1.5 right-1.5 text-[10px] font-bold px-1.5 py-0.2 rounded-full ${
+              <span class="text-xs font-semibold truncate block pr-5">${dist}</span>
+              <span class="absolute top-1.5 right-1.5 text-[10px] font-bold px-1 rounded-full ${
                 isSelected ? "bg-white text-blue-700" : hasData ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-400"
               }">${cnt}</span>
-              <div class="font-bold text-xs truncate pr-4">${dist}</div>
             </button>
           `;
         }).join("");
