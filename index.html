@@ -9,15 +9,15 @@
   <style>
     body {
       font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
-      background-color: #f1f5f9;
+      background-color: #f8fafc;
       color: #0f172a;
       -webkit-tap-highlight-color: transparent;
     }
-    .tile-card {
-      transition: all 0.16s ease;
+    .map-tile {
+      transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
     }
-    .tile-card:hover {
-      transform: translateY(-2px);
+    .map-tile:hover {
+      transform: translateY(-1px);
     }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
@@ -31,16 +31,16 @@
        1. 로그인 / 회원가입 화면
        ========================================== -->
   <div id="authScreen" class="min-h-screen flex items-center justify-center p-4 bg-slate-900">
-    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden">
-      <div class="p-6 bg-gradient-to-r from-slate-900 to-blue-950 text-white text-center">
-        <div class="w-12 h-12 rounded-xl bg-blue-600 mx-auto flex items-center justify-center text-2xl shadow-md mb-3">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden border border-slate-200">
+      <div class="p-6 bg-slate-900 text-white text-center">
+        <div class="w-11 h-11 rounded-xl bg-blue-600 mx-auto flex items-center justify-center text-xl mb-2.5">
           📍
         </div>
-        <h1 class="text-xl font-bold tracking-tight">고객 지도 CRM</h1>
-        <p class="text-xs text-slate-300 mt-1">전국 시·도 및 구별 법인·개인 통합 고객관리 (실시간 클라우드 동기화)</p>
+        <h1 class="text-lg font-bold tracking-tight">고객 지도 CRM</h1>
+        <p class="text-xs text-slate-400 mt-1">전국 시·도 및 구·군별 법인·개인 고객관리</p>
       </div>
 
-      <div class="grid grid-cols-2 border-b border-slate-200 text-sm font-bold">
+      <div class="grid grid-cols-2 border-b border-slate-200 text-sm font-semibold">
         <button id="tabLoginBtn" onclick="switchAuthTab('login')" class="py-3 text-blue-600 border-b-2 border-blue-600 bg-white">
           로그인
         </button>
@@ -52,37 +52,38 @@
       <form id="loginForm" onsubmit="handleLogin(event)" class="p-6 space-y-4 text-sm">
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">아이디</label>
-          <input type="text" id="loginId" required placeholder="아이디를 입력하세요"
+          <input type="text" id="loginId" required placeholder="아이디 입력"
             class="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 focus:outline-none focus:border-blue-600" />
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">비밀번호</label>
-          <input type="password" id="loginPw" required placeholder="비밀번호를 입력하세요"
+          <input type="password" id="loginPw" required placeholder="비밀번호 입력"
             class="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 focus:outline-none focus:border-blue-600" />
         </div>
         <div id="loginErrorMsg" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-lg p-2.5 font-medium"></div>
-        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-2.5 rounded-lg shadow transition">
-          로그인하기
+        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-2.5 rounded-lg transition">
+          로그인
         </button>
         <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-[11px] text-slate-500 leading-relaxed">
-          💡 <strong>초기 관리자 계정:</strong> 아이디 <code class="bg-white px-1.5 py-0.5 rounded border text-slate-800 font-bold">admin</code> / 비밀번호 <code class="bg-white px-1.5 py-0.5 rounded border text-slate-800 font-bold">1234</code><br/>
-          로그인 후 상단 <strong>[구성원 관리]</strong>에서 비밀번호 변경 및 가입 승인이 가능합니다.
+          초기 관리자: <code class="bg-white px-1.5 py-0.5 rounded border text-slate-800 font-semibold">admin</code> /
+          <code class="bg-white px-1.5 py-0.5 rounded border text-slate-800 font-semibold">1234</code>
+          (로그인 후 <strong>[구성원 관리]</strong>에서 비밀번호 변경 및 가입 승인 가능)
         </div>
       </form>
 
       <form id="signupForm" onsubmit="handleSignup(event)" class="hidden p-6 space-y-3.5 text-sm">
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">성함 (구성원 이름) *</label>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">성함 *</label>
           <input type="text" id="signupName" required placeholder="예: 홍길동"
             class="w-full border border-slate-300 rounded-lg px-3.5 py-2 focus:outline-none focus:border-blue-600" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">소속 / 직책 (선택)</label>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">소속 / 직책</label>
           <input type="text" id="signupDept" placeholder="예: 비비티사업단 / 팀장"
             class="w-full border border-slate-300 rounded-lg px-3.5 py-2 focus:outline-none focus:border-blue-600" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">사용할 아이디 *</label>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">아이디 *</label>
           <input type="text" id="signupId" required placeholder="영문/숫자 조합"
             class="w-full border border-slate-300 rounded-lg px-3.5 py-2 focus:outline-none focus:border-blue-600" />
         </div>
@@ -92,12 +93,9 @@
             class="w-full border border-slate-300 rounded-lg px-3.5 py-2 focus:outline-none focus:border-blue-600" />
         </div>
         <div id="signupFeedbackMsg" class="hidden text-xs rounded-lg p-2.5 font-medium"></div>
-        <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 rounded-lg shadow transition">
-          관리자 승인 요청하기
+        <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 rounded-lg transition">
+          승인 요청하기
         </button>
-        <p class="text-[11px] text-slate-400 text-center">
-          * 회원가입 신청 후 <strong>관리자가 승인</strong>해야 로그인이 가능합니다.
-        </p>
       </form>
     </div>
   </div>
@@ -106,22 +104,22 @@
        2. 메인 CRM 앱 화면
        ========================================== -->
   <div id="appScreen" class="hidden min-h-screen flex flex-col">
-    <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
+    <header class="bg-slate-900 text-white sticky top-0 z-30 border-b border-slate-800">
       <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-2.5 cursor-pointer" onclick="resetToNational()">
-          <div class="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center font-bold text-lg shadow-inner">
+          <div class="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center font-bold text-base">
             📍
           </div>
           <div>
-            <h1 class="font-bold text-base sm:text-lg leading-tight tracking-tight">고객 지도 CRM</h1>
+            <h1 class="font-bold text-base leading-tight">고객 지도 CRM</h1>
             <p class="text-[11px] text-slate-400" id="currentUserBadge">접속자: -</p>
           </div>
         </div>
 
-        <div class="flex-1 max-w-md min-w-[200px]">
+        <div class="flex-1 max-w-md min-w-[180px]">
           <div class="relative">
             <input type="text" id="globalSearch" oninput="renderAll()"
-              placeholder="법인명, 고객명, 대표자, 주소, 상품명 검색..."
+              placeholder="고객명, 법인명, 대표자, 주소, 상품명 검색..."
               class="w-full bg-slate-800 text-white placeholder-slate-400 text-sm rounded-lg pl-9 pr-8 py-2 border border-slate-700 focus:outline-none focus:border-blue-500" />
             <span class="absolute left-3 top-2.5 text-slate-400 text-xs">🔍</span>
             <button onclick="clearSearch()" id="clearSearchBtn" class="hidden absolute right-2.5 top-2 text-slate-400 hover:text-white text-sm">✕</button>
@@ -129,116 +127,117 @@
         </div>
 
         <div class="flex items-center gap-1.5 flex-wrap">
-          <button onclick="openCustomerModal()" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold px-3 py-2 rounded-lg shadow transition">
+          <button onclick="openCustomerModal()" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold px-3 py-2 rounded-lg transition">
             + 신규 고객
           </button>
-          <button id="adminManageBtn" onclick="openAdminModal()" class="hidden bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold px-3 py-2 rounded-lg shadow transition items-center gap-1">
-            <span>👥 구성원 관리</span>
-            <span id="pendingCountBadge" class="hidden bg-rose-600 text-white text-[10px] px-1.5 py-0.2 rounded-full">0</span>
+          <button id="adminManageBtn" onclick="openAdminModal()" class="hidden bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold px-3 py-2 rounded-lg transition items-center gap-1">
+            <span>구성원 관리</span>
+            <span id="pendingCountBadge" class="hidden bg-rose-600 text-white text-[10px] px-1.5 py-0.5 rounded-full">0</span>
           </button>
-          <button onclick="exportData()" title="전체 데이터 백업" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs px-2.5 py-2 rounded-lg border border-slate-700 transition">
+          <button onclick="exportData()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs px-2.5 py-2 rounded-lg border border-slate-700 transition">
             백업
           </button>
-          <label title="백업 파일 복원" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs px-2.5 py-2 rounded-lg border border-slate-700 transition cursor-pointer">
+          <label class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs px-2.5 py-2 rounded-lg border border-slate-700 transition cursor-pointer">
             복원
             <input type="file" accept=".json" onchange="importData(event)" class="hidden" />
           </label>
-          <button onclick="handleLogout()" class="bg-slate-700 hover:bg-rose-600 text-slate-200 hover:text-white text-xs px-2.5 py-2 rounded-lg transition">
+          <button onclick="handleLogout()" class="bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white text-xs px-2.5 py-2 rounded-lg border border-slate-700 transition">
             로그아웃
           </button>
         </div>
       </div>
 
-      <div class="bg-slate-800/90 border-t border-slate-700/80">
+      <!-- 필터 및 요약 바 -->
+      <div class="bg-slate-800/80 border-t border-slate-700/70">
         <div class="max-w-7xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div class="flex items-center gap-1.5 flex-wrap">
             <button onclick="setTypeFilter('ALL')" id="filter-ALL" class="px-3 py-1 rounded-full font-medium transition bg-blue-600 text-white">전체</button>
-            <button onclick="setTypeFilter('CORP')" id="filter-CORP" class="px-3 py-1 rounded-full font-medium transition bg-slate-700 text-slate-300 hover:bg-slate-600">🏢 법인고객</button>
-            <button onclick="setTypeFilter('INDIV')" id="filter-INDIV" class="px-3 py-1 rounded-full font-medium transition bg-slate-700 text-slate-300 hover:bg-slate-600">👤 개인고객</button>
-
-            <select id="adminOwnerFilter" onchange="renderAll()" class="hidden ml-2 bg-slate-700 text-white border border-slate-600 rounded-full px-3 py-1 text-xs focus:outline-none">
-              <option value="ALL">👥 전체 구성원 고객</option>
+            <button onclick="setTypeFilter('CORP')" id="filter-CORP" class="px-3 py-1 rounded-full font-medium transition bg-slate-700 text-slate-300 hover:bg-slate-600">법인</button>
+            <button onclick="setTypeFilter('INDIV')" id="filter-INDIV" class="px-3 py-1 rounded-full font-medium transition bg-slate-700 text-slate-300 hover:bg-slate-600">개인</button>
+            <select id="adminOwnerFilter" onchange="renderAll()" class="hidden ml-1 bg-slate-700 text-white border border-slate-600 rounded-full px-3 py-1 text-xs focus:outline-none">
+              <option value="ALL">전체 구성원</option>
             </select>
           </div>
-          <div class="flex items-center gap-4 text-slate-300" id="summaryStats"></div>
+          <div class="flex items-center gap-3 text-slate-300" id="summaryStats"></div>
         </div>
       </div>
     </header>
 
+    <!-- 본문: 좌측 정형 약식지도 + 우측 고객 리스트 -->
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
-      <!-- 좌측: 약식 지도 영역 -->
-      <section class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col">
+      <!-- 좌측 지도 패널 -->
+      <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 flex flex-col">
         <div class="flex items-center justify-between mb-3 pb-2.5 border-b border-slate-100">
           <div class="flex items-center gap-1.5 text-sm font-bold text-slate-800" id="mapBreadcrumb">
-            <button onclick="resetToNational()" class="text-blue-600 hover:underline">대한민국 전국</button>
+            <button onclick="resetToNational()" class="text-blue-600 hover:underline">전국</button>
           </div>
           <button id="backBtn" onclick="goBackLevel()" class="hidden text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium px-2.5 py-1 rounded-md transition">
-            ← 전국 약식지도
+            ← 이전 단계
           </button>
         </div>
 
-        <div class="flex-1 flex flex-col justify-between bg-slate-50/80 rounded-xl border border-slate-200/80 p-3.5">
-          <!-- 1단계: 전국 17개 시·도 방위 기반 약식 지도 -->
-          <div id="nationalMapView" class="w-full">
-            <div class="flex items-center justify-between text-[11px] text-slate-500 mb-2.5 px-1">
-              <span>🧭 방위 기준 약식 지도 (클릭 시 세부 구역 이동)</span>
-              <span class="font-semibold text-slate-400">서 ← · → 동</span>
+        <div class="flex-1 bg-slate-50 rounded-xl border border-slate-200/80 p-3">
+          <!-- 1단계: 전국 시·도 타일 -->
+          <div id="nationalMapView">
+            <div class="flex items-center justify-between text-[11px] text-slate-400 mb-2 px-0.5">
+              <span>시·도를 선택해 구·군 보기</span>
+              <span>북→남 / 서→동</span>
             </div>
             <div id="nationalTileGrid" class="grid grid-cols-4 gap-2"></div>
           </div>
 
-          <!-- 2단계: 시·도 선택 시 세부 시·군·구 약식 타일 지도 -->
-          <div id="provinceGridView" class="hidden w-full">
-            <p class="text-xs text-slate-500 mb-3" id="provinceGuideText">시·군·구를 선택하세요.</p>
+          <!-- 2단계: 시·군·구 타일 -->
+          <div id="provinceGridView" class="hidden">
+            <p class="text-xs text-slate-500 mb-2.5" id="provinceGuideText">시·군·구를 선택하세요.</p>
             <div id="districtTiles" class="grid grid-cols-3 sm:grid-cols-4 gap-2"></div>
           </div>
         </div>
 
-        <div class="mt-3 flex items-center justify-between text-[11px] text-slate-500 px-1">
-          <div class="flex items-center gap-2">
-            <span class="inline-block w-3 h-3 rounded bg-blue-50 border border-blue-400"></span> 고객 보유 지역
-            <span class="inline-block w-3 h-3 rounded bg-white border border-slate-200 ml-1"></span> 미등록 지역
+        <div class="mt-3 flex items-center justify-between text-[11px] text-slate-500 px-0.5">
+          <div class="flex items-center gap-3">
+            <span class="flex items-center gap-1">
+              <span class="inline-block w-2.5 h-2.5 rounded bg-blue-50 border border-blue-400"></span> 고객 있음
+            </span>
+            <span class="flex items-center gap-1">
+              <span class="inline-block w-2.5 h-2.5 rounded bg-white border border-slate-200"></span> 없음
+            </span>
           </div>
-          <span>* 우측 상단 배지 = 고객 수</span>
+          <span>우측 상단 숫자 = 고객 수</span>
         </div>
       </section>
 
-      <!-- 우측: 고객 리스트 -->
-      <section class="lg:col-span-7 flex flex-col gap-4">
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <div class="flex items-center gap-2">
-                <h2 class="text-lg font-bold text-slate-900" id="listTitle">전국 전체 고객 목록</h2>
-                <span id="listCountBadge" class="bg-blue-100 text-blue-700 text-xs font-bold px-2.5 py-0.5 rounded-full">0건</span>
-              </div>
-              <p class="text-xs text-slate-500 mt-0.5" id="listSubtitle">약식 지도에서 시·도를 선택하거나 '+ 신규 고객' 버튼으로 등록하세요.</p>
-            </div>
+      <!-- 우측 고객 목록 패널 -->
+      <section class="lg:col-span-7 flex flex-col gap-3.5">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
             <div class="flex items-center gap-2">
-              <select id="sortSelect" onchange="renderAll()" class="text-xs border border-slate-200 rounded-lg px-2.5 py-1.5 bg-slate-50 text-slate-700 focus:outline-none">
-                <option value="recent">최신 등록순</option>
-                <option value="name">이름순 정렬</option>
-                <option value="expiry">보험 만기 임박순</option>
-                <option value="region">지역순 정렬</option>
-              </select>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900" id="listTitle">전국 전체 고객</h2>
+              <span id="listCountBadge" class="bg-blue-100 text-blue-700 text-xs font-bold px-2.5 py-0.5 rounded-full">0건</span>
             </div>
+            <p class="text-xs text-slate-500 mt-0.5" id="listSubtitle">지역을 선택하거나 '+ 신규 고객'으로 추가하세요.</p>
           </div>
+          <select id="sortSelect" onchange="renderAll()" class="text-xs border border-slate-200 rounded-lg px-2.5 py-1.5 bg-slate-50 text-slate-700 focus:outline-none">
+            <option value="recent">최신 등록순</option>
+            <option value="name">이름순</option>
+            <option value="expiry">만기 임박순</option>
+            <option value="region">지역순</option>
+          </select>
         </div>
 
-        <div id="customerListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+        <div id="customerListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
       </section>
     </main>
   </div>
 
   <!-- ==========================================
-       3. 관리자 전용: 구성원 승인 및 계정 관리 모달
+       3. 관리자 모달 (구성원 승인 및 비밀번호 변경)
        ========================================== -->
   <div id="adminModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-3 overflow-y-auto">
     <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
       <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
         <div>
-          <h3 class="font-bold text-base">👥 구성원 회원가입 승인 및 계정 관리</h3>
-          <p class="text-xs text-slate-400 mt-0.5">가입 신청자를 승인해야 해당 구성원이 로그인할 수 있습니다.</p>
+          <h3 class="font-bold text-base">구성원 승인 및 계정 관리</h3>
+          <p class="text-xs text-slate-400 mt-0.5">가입 신청자를 승인해야 로그인이 가능합니다.</p>
         </div>
         <button onclick="closeAdminModal()" class="text-slate-400 hover:text-white text-xl px-1.5">✕</button>
       </div>
@@ -246,22 +245,22 @@
       <div class="p-5 overflow-y-auto space-y-5 text-sm">
         <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <span class="text-xs font-bold text-slate-800 block">🔐 현재 관리자 비밀번호 변경</span>
-            <span class="text-[11px] text-slate-500">초기 비밀번호(1234)는 보안을 위해 변경을 권장합니다.</span>
+            <span class="text-xs font-bold text-slate-800 block">관리자 비밀번호 변경</span>
+            <span class="text-[11px] text-slate-500">초기 비밀번호(1234) 변경 가능</span>
           </div>
           <div class="flex items-center gap-1.5">
-            <input type="password" id="newAdminPw" placeholder="새 비밀번호 입력" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white" />
+            <input type="password" id="newAdminPw" placeholder="새 비밀번호" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white" />
             <button onclick="changeAdminPassword()" class="text-xs bg-slate-800 hover:bg-slate-700 text-white font-semibold px-3 py-1.5 rounded-lg">변경</button>
           </div>
         </div>
 
         <div>
-          <h4 class="font-bold text-amber-700 text-xs uppercase tracking-wider mb-2">⏳ 회원가입 승인 대기 목록</h4>
+          <h4 class="font-bold text-amber-700 text-xs uppercase tracking-wider mb-2">승인 대기 목록</h4>
           <div id="pendingUsersList" class="space-y-2"></div>
         </div>
 
         <div>
-          <h4 class="font-bold text-slate-700 text-xs uppercase tracking-wider mb-2">✅ 승인된 구성원 목록</h4>
+          <h4 class="font-bold text-slate-700 text-xs uppercase tracking-wider mb-2">승인된 구성원</h4>
           <div id="approvedUsersList" class="space-y-2"></div>
         </div>
       </div>
@@ -269,7 +268,7 @@
   </div>
 
   <!-- ==========================================
-       4. 고객 상세 정보 모달
+       4. 고객 상세 모달
        ========================================== -->
   <div id="detailModal" class="hidden fixed inset-0 bg-slate-900/60 z-40 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
     <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
@@ -283,8 +282,8 @@
           <h3 id="detailName" class="text-xl font-bold mt-1">-</h3>
         </div>
         <div class="flex items-center gap-1.5">
-          <button onclick="editCurrentCustomer()" class="bg-slate-700 hover:bg-slate-600 text-white text-xs px-3 py-1.5 rounded-lg transition">수정</button>
-          <button onclick="deleteCurrentCustomer()" class="bg-rose-600/90 hover:bg-rose-600 text-white text-xs px-3 py-1.5 rounded-lg transition">삭제</button>
+          <button onclick="editCurrentCustomer()" class="bg-slate-700 hover:bg-slate-600 text-white text-xs px-3 py-1.5 rounded-lg">수정</button>
+          <button onclick="deleteCurrentCustomer()" class="bg-rose-600 hover:bg-rose-500 text-white text-xs px-3 py-1.5 rounded-lg">삭제</button>
           <button onclick="closeDetailModal()" class="ml-1 text-slate-400 hover:text-white text-xl leading-none px-1.5">✕</button>
         </div>
       </div>
@@ -292,9 +291,9 @@
       <div class="p-5 overflow-y-auto space-y-5 text-sm">
         <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/80 space-y-2.5">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">기본 및 사업장 정보</span>
-            <a id="detailMapLink" href="#" target="_blank" class="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg hover:bg-emerald-100 font-semibold flex items-center gap-1">
-              🗺️ 네이버지도 위치보기 ↗
+            <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">기본 정보</span>
+            <a id="detailMapLink" href="#" target="_blank" class="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg hover:bg-emerald-100 font-semibold">
+              네이버지도 보기 ↗
             </a>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
@@ -303,7 +302,7 @@
               <span id="detailAddress" class="font-medium text-slate-800">-</span>
             </div>
             <div>
-              <span class="text-xs text-slate-400 block" id="detailCeoLabel">대표자 성함</span>
+              <span class="text-xs text-slate-400 block" id="detailCeoLabel">대표자</span>
               <span id="detailCeo" class="font-semibold text-slate-900">-</span>
             </div>
             <div>
@@ -311,7 +310,7 @@
               <a id="detailPhone" href="#" class="font-semibold text-blue-600 hover:underline">-</a>
             </div>
             <div id="detailBizNumBox">
-              <span class="text-xs text-slate-400 block">사업자등록번호 / 업종</span>
+              <span class="text-xs text-slate-400 block">사업자번호 / 업종</span>
               <span id="detailBizInfo" class="font-medium text-slate-800">-</span>
             </div>
             <div id="detailEmpBox">
@@ -320,7 +319,7 @@
             </div>
           </div>
           <div id="detailMemoBox" class="pt-2 border-t border-slate-200/70">
-            <span class="text-xs text-slate-400 block">상담 및 특이사항 메모</span>
+            <span class="text-xs text-slate-400 block">메모</span>
             <p id="detailMemo" class="text-xs text-slate-700 mt-0.5 whitespace-pre-line leading-relaxed">-</p>
           </div>
         </div>
@@ -328,10 +327,10 @@
         <div>
           <div class="flex items-center justify-between mb-2.5">
             <h4 class="font-bold text-slate-800 flex items-center gap-1.5">
-              🛡️ 가입 중인 보험 리스트
+              가입 보험 리스트
               <span id="detailPolicyCount" class="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">0건</span>
             </h4>
-            <button onclick="openPolicyForm()" class="text-xs bg-blue-600 hover:bg-blue-500 text-white font-semibold px-3 py-1.5 rounded-lg transition">
+            <button onclick="openPolicyForm()" class="text-xs bg-blue-600 hover:bg-blue-500 text-white font-semibold px-3 py-1.5 rounded-lg">
               + 보험 추가
             </button>
           </div>
@@ -339,22 +338,22 @@
           <div id="policyAddForm" class="hidden bg-blue-50/70 border border-blue-200 rounded-xl p-3.5 mb-3 space-y-2.5">
             <div class="text-xs font-bold text-blue-900">새 보험 계약 등록</div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <input type="text" id="polInsurer" placeholder="보험사 (예: 삼성화재, 한화생명)" class="text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-2" />
-              <input type="text" id="polName" placeholder="상품명 (예: 재산종합보험, 단체상해)" class="text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-2" />
+              <input type="text" id="polInsurer" placeholder="보험사 (예: 삼성화재)" class="text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-2" />
+              <input type="text" id="polName" placeholder="상품명 (예: 재산종합보험)" class="text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-2" />
               <input type="text" id="polNumber" placeholder="증권번호 (선택)" class="text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-2" />
-              <input type="text" id="polPremium" placeholder="보험료 (예: 월 45만원 / 연 320만원)" class="text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-2" />
+              <input type="text" id="polPremium" placeholder="보험료 (예: 월 45만원)" class="text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-2" />
               <div>
-                <label class="text-[11px] text-slate-500 block mb-0.5">만기일 (갱신일)</label>
+                <label class="text-[11px] text-slate-500 block mb-0.5">만기일</label>
                 <input type="date" id="polExpiry" class="w-full text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5" />
               </div>
               <div>
-                <label class="text-[11px] text-slate-500 block mb-0.5">담보 요약/메모</label>
-                <input type="text" id="polNote" placeholder="예: 기업휴지담보 포함, 차량 4대" class="w-full text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5" />
+                <label class="text-[11px] text-slate-500 block mb-0.5">담보 요약 / 메모</label>
+                <input type="text" id="polNote" placeholder="예: 차량 4대, 기업휴지" class="w-full text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5" />
               </div>
             </div>
             <div class="flex justify-end gap-2 pt-1">
               <button onclick="closePolicyForm()" class="text-xs px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-600">취소</button>
-              <button onclick="saveNewPolicy()" class="text-xs px-3.5 py-1.5 rounded-lg bg-blue-600 text-white font-semibold">저장하기</button>
+              <button onclick="saveNewPolicy()" class="text-xs px-3.5 py-1.5 rounded-lg bg-blue-600 text-white font-semibold">저장</button>
             </div>
           </div>
 
@@ -379,47 +378,47 @@
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">고객 구분 *</label>
             <select id="custType" onchange="toggleCorpFields()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
-              <option value="CORP">🏢 법인고객</option>
-              <option value="INDIV">👤 개인고객</option>
+              <option value="CORP">법인고객</option>
+              <option value="INDIV">개인고객</option>
             </select>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1" id="custNameLabel">법인명 (단체명) *</label>
+            <label class="block text-xs font-semibold text-slate-600 mb-1" id="custNameLabel">법인명 *</label>
             <input type="text" id="custName" required placeholder="예: ㈜한국물류" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
           </div>
         </div>
 
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">시·도 선택 *</label>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">시·도 *</label>
             <select id="custProvince" onchange="updateFormDistrictOptions()" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></select>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">시·군·구 선택 *</label>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">시·군·구 *</label>
             <select id="custDistrict" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></select>
           </div>
         </div>
 
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">상세 주소 *</label>
-          <input type="text" id="custAddress" required placeholder="예: 서울시 강남구 테헤란로 123, 5층" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          <input type="text" id="custAddress" required placeholder="예: 서울시 송파구 올림픽로 300" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
         </div>
 
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1" id="custCeoLabel">대표자 성함</label>
+            <label class="block text-xs font-semibold text-slate-600 mb-1" id="custCeoLabel">대표자</label>
             <input type="text" id="custCeo" placeholder="예: 홍길동" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">연락처</label>
-            <input type="text" id="custPhone" placeholder="예: 02-1234-5678 / 010-..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+            <input type="text" id="custPhone" placeholder="예: 010-1234-5678" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
           </div>
         </div>
 
         <div class="grid grid-cols-2 gap-3" id="corpOnlyRow">
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">사업자번호 / 업종</label>
-            <input type="text" id="custBizInfo" placeholder="예: 제조업 / 123-81-..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+            <input type="text" id="custBizInfo" placeholder="예: 물류업 / 123-81-..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">임직원 수</label>
@@ -428,13 +427,13 @@
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">생년월일 / 상령일 / 주요 메모</label>
-          <textarea id="custMemo" rows="2" placeholder="대표자 상령일, 주요 담당자, 영업 히스토리 등" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"></textarea>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">메모</label>
+          <textarea id="custMemo" rows="2" placeholder="특이사항, 상령일, 상담 내역 등" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"></textarea>
         </div>
 
         <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
           <button type="button" onclick="closeCustomerModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold">취소</button>
-          <button type="submit" class="px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold">저장 완료</button>
+          <button type="submit" class="px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold">저장</button>
         </div>
       </form>
     </div>
@@ -548,30 +547,24 @@
       "제주특별자치도": ["제주시","서귀포시"]
     };
 
-    // 한국 지리적 방위(북->남, 서->동)에 맞춘 4열 약식 지도 그리드
     const NATIONAL_GRID_MAP = [
-      // 1행: 수도권 & 강원
-      { name: "인천광역시", short: "인천", zone: "수도권" },
-      { name: "서울특별시", short: "서울", zone: "수도권" },
-      { name: "경기도", short: "경기", zone: "수도권" },
-      { name: "강원특별자치도", short: "강원", zone: "강원권" },
-      // 2행: 충청 & 경북
-      { name: "충청남도", short: "충남", zone: "충청권" },
-      { name: "세종특별자치시", short: "세종", zone: "충청권" },
-      { name: "충청북도", short: "충북", zone: "충청권" },
-      { name: "경상북도", short: "경북", zone: "영남권" },
-      // 3행: 전북·대전·대구·울산
-      { name: "전북특별자치도", short: "전북", zone: "호남권" },
-      { name: "대전광역시", short: "대전", zone: "충청권" },
-      { name: "대구광역시", short: "대구", zone: "영남권" },
-      { name: "울산광역시", short: "울산", zone: "영남권" },
-      // 4행: 광주·전남·경남·부산
-      { name: "광주광역시", short: "광주", zone: "호남권" },
-      { name: "전라남도", short: "전남", zone: "호남권" },
-      { name: "경상남도", short: "경남", zone: "영남권" },
-      { name: "부산광역시", short: "부산", zone: "영남권" },
-      // 5행: 제주 (최남단)
-      { name: "제주특별자치도", short: "제주", zone: "제주권" }
+      { name: "인천광역시", short: "인천" },
+      { name: "서울특별시", short: "서울" },
+      { name: "경기도", short: "경기" },
+      { name: "강원특별자치도", short: "강원" },
+      { name: "충청남도", short: "충남" },
+      { name: "세종특별자치시", short: "세종" },
+      { name: "충청북도", short: "충북" },
+      { name: "경상북도", short: "경북" },
+      { name: "전북특별자치도", short: "전북" },
+      { name: "대전광역시", short: "대전" },
+      { name: "대구광역시", short: "대구" },
+      { name: "울산광역시", short: "울산" },
+      { name: "광주광역시", short: "광주" },
+      { name: "전라남도", short: "전남" },
+      { name: "경상남도", short: "경남" },
+      { name: "부산광역시", short: "부산" },
+      { name: "제주특별자치도", short: "제주" }
     ];
 
     const SESSION_KEY = "korea_map_crm_session_cloud_v1";
@@ -612,56 +605,56 @@
     };
 
     window.setCustomersFromCloud = function(list) {
-      customers = list;
+      customers = Array.isArray(list) ? list : [];
       if (currentUser) {
         renderAll();
         if (activeDetailCustomerId) {
-          const cur = customers.find(c => c.id === activeDetailCustomerId);
-          if (cur) renderDetailPolicies(cur);
-          else closeDetailModal();
-        }
-        if (currentUser.role === "ADMIN" && !document.getElementById("adminModal").classList.contains("hidden")) {
-          renderAdminUserLists();
+          const stillExists = customers.some(c => c.id === activeDetailCustomerId);
+          if (stillExists) {
+            renderDetailModal();
+          } else {
+            closeDetailModal();
+          }
         }
       }
     };
 
+    // 인증 UI
     function switchAuthTab(tab) {
       const isLogin = tab === "login";
-      document.getElementById("loginForm").classList.toggle("hidden", !isLogin);
-      document.getElementById("signupForm").classList.toggle("hidden", isLogin);
-      document.getElementById("loginErrorMsg").classList.add("hidden");
-      document.getElementById("signupFeedbackMsg").classList.add("hidden");
-
       document.getElementById("tabLoginBtn").className = isLogin
         ? "py-3 text-blue-600 border-b-2 border-blue-600 bg-white"
         : "py-3 text-slate-500 hover:text-slate-800 bg-slate-50";
       document.getElementById("tabSignupBtn").className = !isLogin
         ? "py-3 text-blue-600 border-b-2 border-blue-600 bg-white"
         : "py-3 text-slate-500 hover:text-slate-800 bg-slate-50";
+      document.getElementById("loginForm").classList.toggle("hidden", !isLogin);
+      document.getElementById("signupForm").classList.toggle("hidden", isLogin);
+      document.getElementById("loginErrorMsg").classList.add("hidden");
+      document.getElementById("signupFeedbackMsg").classList.add("hidden");
     }
 
     function handleLogin(e) {
       e.preventDefault();
       const id = document.getElementById("loginId").value.trim();
-      const pw = document.getElementById("loginPw").value.trim();
+      const pw = document.getElementById("loginPw").value;
       const errEl = document.getElementById("loginErrorMsg");
 
-      const user = users.find(u => u.id === id && u.pw === pw);
-      if (!user) {
+      const found = users.find(u => u.id === id);
+      if (!found || found.pw !== pw) {
         errEl.textContent = "아이디 또는 비밀번호가 일치하지 않습니다.";
         errEl.classList.remove("hidden");
         return;
       }
-      if (user.status === "PENDING") {
-        errEl.textContent = "⏳ 관리자 승인 대기 중인 계정입니다. 관리자 승인 후 로그인해 주세요.";
+      if (found.status !== "APPROVED") {
+        errEl.textContent = "아직 관리자 승인 대기 중인 계정입니다.";
         errEl.classList.remove("hidden");
         return;
       }
 
       errEl.classList.add("hidden");
-      currentUser = user;
-      localStorage.setItem(SESSION_KEY, user.id);
+      currentUser = found;
+      localStorage.setItem(SESSION_KEY, found.id);
       enterApp();
     }
 
@@ -670,76 +663,74 @@
       const name = document.getElementById("signupName").value.trim();
       const dept = document.getElementById("signupDept").value.trim();
       const id = document.getElementById("signupId").value.trim();
-      const pw = document.getElementById("signupPw").value.trim();
+      const pw = document.getElementById("signupPw").value;
       const fbEl = document.getElementById("signupFeedbackMsg");
 
-      if (users.some(u => u.id.toLowerCase() === id.toLowerCase())) {
-        fbEl.className = "text-xs rounded-lg p-2.5 font-medium bg-rose-50 text-rose-600 border border-rose-200";
-        fbEl.textContent = "이미 사용 중인 아이디입니다. 다른 아이디를 입력해 주세요.";
+      if (!/^[a-zA-Z0-9_-]{3,20}$/.test(id)) {
+        fbEl.className = "text-xs rounded-lg p-2.5 font-medium text-rose-600 bg-rose-50 border border-rose-200";
+        fbEl.textContent = "아이디는 영문·숫자·_- 조합 3~20자로 입력해 주세요.";
+        fbEl.classList.remove("hidden");
+        return;
+      }
+      if (users.some(u => u.id === id)) {
+        fbEl.className = "text-xs rounded-lg p-2.5 font-medium text-rose-600 bg-rose-50 border border-rose-200";
+        fbEl.textContent = "이미 사용 중인 아이디입니다.";
         fbEl.classList.remove("hidden");
         return;
       }
 
-      const newUser = {
-        id, pw, name,
-        dept: dept || "일반 구성원",
-        role: "MEMBER",
+      await window.dbSetUser({
+        id,
+        pw,
+        name,
+        dept: dept || "일반",
+        role: "USER",
         status: "PENDING",
         createdAt: new Date().toISOString().slice(0, 10)
-      };
+      });
 
-      try {
-        await window.dbSetUser(newUser);
-        document.getElementById("signupForm").reset();
-        fbEl.className = "text-xs rounded-lg p-2.5 font-medium bg-emerald-50 text-emerald-700 border border-emerald-200";
-        fbEl.textContent = "✅ 회원가입 신청이 클라우드에 접수되었습니다! 관리자가 승인하면 로그인할 수 있습니다.";
-        fbEl.classList.remove("hidden");
-      } catch (err) {
-        fbEl.className = "text-xs rounded-lg p-2.5 font-medium bg-rose-50 text-rose-600 border border-rose-200";
-        fbEl.textContent = "신청 저장 중 오류가 발생했습니다. Firestore 규칙을 확인해 주세요.";
-        fbEl.classList.remove("hidden");
-      }
+      document.getElementById("signupForm").reset();
+      fbEl.className = "text-xs rounded-lg p-2.5 font-medium text-emerald-700 bg-emerald-50 border border-emerald-200";
+      fbEl.textContent = "가입 신청이 완료되었습니다. 관리자 승인 후 로그인해 주세요.";
+      fbEl.classList.remove("hidden");
     }
 
     function handleLogout() {
       currentUser = null;
       activeDetailCustomerId = null;
-      localStorage.removeItem(SESSION_KEY);
       selectedProvince = null;
       selectedDistrict = null;
-      document.getElementById("authScreen").classList.remove("hidden");
+      localStorage.removeItem(SESSION_KEY);
       document.getElementById("appScreen").classList.add("hidden");
+      document.getElementById("authScreen").classList.remove("hidden");
+      document.getElementById("loginForm").reset();
     }
 
     function enterApp() {
       document.getElementById("authScreen").classList.add("hidden");
       document.getElementById("appScreen").classList.remove("hidden");
 
-      const isAdmin = currentUser.role === "ADMIN";
+      const roleLabel = currentUser.role === "ADMIN" ? "관리자" : "구성원";
       document.getElementById("currentUserBadge").textContent =
-        `${currentUser.name} (${currentUser.dept}) · ${isAdmin ? '관리자' : '구성원'}`;
+        `${currentUser.name} (${roleLabel}${currentUser.dept ? " · " + currentUser.dept : ""})`;
 
-      const adminBtn = document.getElementById("adminManageBtn");
-      const ownerFilter = document.getElementById("adminOwnerFilter");
+      const isAdmin = currentUser.role === "ADMIN";
+      document.getElementById("adminManageBtn").classList.toggle("hidden", !isAdmin);
+      document.getElementById("adminManageBtn").classList.toggle("flex", isAdmin);
+      document.getElementById("adminOwnerFilter").classList.toggle("hidden", !isAdmin);
+
       if (isAdmin) {
-        adminBtn.classList.remove("hidden");
-        adminBtn.classList.add("flex");
-        ownerFilter.classList.remove("hidden");
-        updateAdminOwnerFilter();
         updatePendingBadge();
+        updateAdminOwnerFilter();
       } else {
-        adminBtn.classList.add("hidden");
-        adminBtn.classList.remove("flex");
-        ownerFilter.classList.add("hidden");
+        document.getElementById("adminOwnerFilter").value = "ALL";
       }
 
-      if (!provinceSelectInitialized) {
-        initProvinceSelect();
-        provinceSelectInitialized = true;
-      }
+      initFormProvinceOptions();
       renderAll();
     }
 
+    // 관리자 기능
     function updatePendingBadge() {
       const pendingCnt = users.filter(u => u.status === "PENDING").length;
       const badge = document.getElementById("pendingCountBadge");
@@ -752,116 +743,102 @@
     }
 
     function updateAdminOwnerFilter() {
-      const select = document.getElementById("adminOwnerFilter");
-      const currentVal = select.value;
-      const approved = users.filter(u => u.status === "APPROVED");
-      select.innerHTML = `<option value="ALL">👥 전체 구성원 고객</option>` +
-        approved.map(u => `<option value="${u.id}">👤 ${u.name} (${u.id})</option>`).join("");
-      if ([...select.options].some(o => o.value === currentVal)) {
-        select.value = currentVal;
-      }
+      const sel = document.getElementById("adminOwnerFilter");
+      const prev = sel.value;
+      sel.innerHTML = `<option value="ALL">전체 구성원</option>`;
+      users.filter(u => u.status === "APPROVED").forEach(u => {
+        const opt = document.createElement("option");
+        opt.value = u.id;
+        opt.textContent = `${u.name} (${u.id})`;
+        sel.appendChild(opt);
+      });
+      if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
     }
 
     function openAdminModal() {
+      if (currentUser?.role !== "ADMIN") return;
       renderAdminUserLists();
       document.getElementById("adminModal").classList.remove("hidden");
     }
+
     function closeAdminModal() {
       document.getElementById("adminModal").classList.add("hidden");
+      document.getElementById("newAdminPw").value = "";
     }
 
     function renderAdminUserLists() {
       const pending = users.filter(u => u.status === "PENDING");
       const approved = users.filter(u => u.status === "APPROVED");
 
-      const pendingBox = document.getElementById("pendingUsersList");
-      if (pending.length === 0) {
-        pendingBox.innerHTML = `<div class="text-xs text-slate-400 bg-slate-50 rounded-xl p-4 text-center border border-dashed border-slate-200">현재 승인 대기 중인 회원가입 신청이 없습니다.</div>`;
-      } else {
-        pendingBox.innerHTML = pending.map(u => `
-          <div class="flex items-center justify-between gap-2 bg-amber-50/80 border border-amber-200 rounded-xl p-3">
+      document.getElementById("pendingUsersList").innerHTML = pending.length === 0
+        ? `<div class="text-xs text-slate-400 bg-slate-50 border border-slate-200 rounded-xl p-3 text-center">대기 중인 신청이 없습니다.</div>`
+        : pending.map(u => `
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-amber-50/70 border border-amber-200 rounded-xl p-3">
             <div>
-              <div class="font-bold text-slate-900 text-sm">${u.name} <span class="text-xs font-normal text-slate-500">(${u.id})</span></div>
-              <div class="text-xs text-slate-600">소속: ${u.dept} · 신청일: ${u.createdAt}</div>
+              <div class="font-bold text-slate-900">${escapeHtml(u.name)} <span class="text-xs font-normal text-slate-500">(@${escapeHtml(u.id)})</span></div>
+              <div class="text-xs text-slate-500">${escapeHtml(u.dept || "-")} · 신청일 ${u.createdAt || "-"}</div>
             </div>
             <div class="flex items-center gap-1.5">
-              <button onclick="approveUser('${u.id}')" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg">승인</button>
-              <button onclick="rejectUser('${u.id}')" class="bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-xs font-semibold px-2.5 py-1.5 rounded-lg">거절</button>
+              <button onclick="approveUser('${u.id}')" class="text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-3 py-1.5 rounded-lg">승인</button>
+              <button onclick="rejectUser('${u.id}')" class="text-xs bg-rose-600 hover:bg-rose-500 text-white font-semibold px-3 py-1.5 rounded-lg">거절</button>
             </div>
           </div>
         `).join("");
-      }
 
-      const approvedBox = document.getElementById("approvedUsersList");
-      approvedBox.innerHTML = approved.map(u => {
-        const custCount = customers.filter(c => c.ownerId === u.id).length;
+      document.getElementById("approvedUsersList").innerHTML = approved.map(u => {
         const isSelf = u.id === currentUser.id;
         return `
-          <div class="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl p-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl p-3">
             <div>
-              <div class="flex items-center gap-1.5">
-                <span class="font-bold text-slate-900 text-sm">${u.name}</span>
-                <span class="text-xs text-slate-400">(${u.id})</span>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded ${u.role === 'ADMIN' ? 'bg-slate-800 text-white' : 'bg-blue-50 text-blue-700'}">
-                  ${u.role === 'ADMIN' ? '관리자' : '구성원'}
-                </span>
+              <div class="font-bold text-slate-900 flex items-center gap-1.5">
+                ${escapeHtml(u.name)}
+                <span class="text-xs font-normal text-slate-500">(@${escapeHtml(u.id)})</span>
+                ${u.role === "ADMIN" ? `<span class="text-[10px] bg-slate-900 text-white px-2 py-0.5 rounded">관리자</span>` : `<span class="text-[10px] bg-blue-100 text-blue-700 px-2 py-0.5 rounded">구성원</span>`}
               </div>
-              <div class="text-xs text-slate-500 mt-0.5">소속: ${u.dept} · 등록 고객: <strong>${custCount}건</strong></div>
+              <div class="text-xs text-slate-500">${escapeHtml(u.dept || "-")}</div>
             </div>
-            <div class="flex items-center gap-1.5">
-              ${!isSelf ? `
-                <button onclick="resetUserPassword('${u.id}')" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1.5 rounded-lg">비번초기화</button>
-                <button onclick="removeUser('${u.id}')" class="text-xs bg-rose-50 hover:bg-rose-100 text-rose-600 px-2.5 py-1.5 rounded-lg">삭제</button>
-              ` : `<span class="text-[11px] text-slate-400 px-2">현재 접속중</span>`}
-            </div>
+            ${!isSelf ? `
+              <button onclick="removeMember('${u.id}')" class="text-xs text-rose-600 hover:bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-lg">삭제</button>
+            ` : `<span class="text-[11px] text-slate-400">현재 로그인</span>`}
           </div>
         `;
       }).join("");
     }
 
     async function approveUser(userId) {
-      const u = users.find(item => item.id === userId);
-      if (!u) return;
-      await window.dbSetUser({ ...u, status: "APPROVED" });
-    }
-    async function rejectUser(userId) {
-      if (!confirm("이 회원가입 신청을 거절(삭제)하시겠습니까?")) return;
-      await window.dbDeleteUser(userId);
-    }
-    async function resetUserPassword(userId) {
-      const u = users.find(item => item.id === userId);
-      if (!u) return;
-      if (confirm(`${u.name}(${u.id}) 회원의 비밀번호를 '1234'로 초기화하시겠습니까?`)) {
-        await window.dbSetUser({ ...u, pw: "1234" });
-        alert("비밀번호가 '1234'로 초기화되었습니다.");
-      }
-    }
-    async function removeUser(userId) {
-      if (!confirm("이 구성원 계정을 삭제하시겠습니까? (등록된 고객 데이터는 유지됩니다)")) return;
-      await window.dbDeleteUser(userId);
-    }
-    async function changeAdminPassword() {
-      const newPw = document.getElementById("newAdminPw").value.trim();
-      if (!newPw || newPw.length < 4) {
-        alert("새 비밀번호를 4자리 이상 입력해 주세요.");
-        return;
-      }
-      const admin = users.find(u => u.id === currentUser.id);
-      if (admin) {
-        await window.dbSetUser({ ...admin, pw: newPw });
-        document.getElementById("newAdminPw").value = "";
-        alert("관리자 비밀번호가 변경되었습니다.");
-      }
+      const target = users.find(u => u.id === userId);
+      if (!target) return;
+      await window.dbSetUser({ ...target, status: "APPROVED" });
     }
 
+    async function rejectUser(userId) {
+      if (!confirm("해당 가입 신청을 삭제하시겠습니까?")) return;
+      await window.dbDeleteUser(userId);
+    }
+
+    async function removeMember(userId) {
+      if (!confirm("구성원 계정을 삭제하시겠습니까?")) return;
+      await window.dbDeleteUser(userId);
+    }
+
+    async function changeAdminPassword() {
+      const pwInput = document.getElementById("newAdminPw");
+      const newPw = pwInput.value.trim();
+      if (newPw.length < 4) {
+        alert("비밀번호는 4자 이상 입력해 주세요.");
+        return;
+      }
+      await window.dbSetUser({ ...currentUser, pw: newPw });
+      pwInput.value = "";
+      alert("관리자 비밀번호가 변경되었습니다.");
+    }
+
+    // 데이터 접근 및 필터
     function getAccessibleCustomers() {
       if (!currentUser) return [];
       if (currentUser.role === "ADMIN") {
         const ownerVal = document.getElementById("adminOwnerFilter").value;
-        if (ownerVal && ownerVal !== "ALL") {
-          return customers.filter(c => c.ownerId === ownerVal);
-        }
-        return customers;
+        return ownerVal === "ALL" ? customers : customers.filter(c => c.ownerId === ownerVal);
       }
       return customers.filter(c => c.ownerId === currentUser.id);
     }
@@ -877,139 +854,213 @@
           if (selectedDistrict && c.district !== selectedDistrict) return false;
         }
         if (q) {
-          const policyText = (c.policies || []).map(p => `${p.insurer} ${p.name} ${p.note}`).join(" ");
-          const target = `${c.name} ${c.ceo} ${c.address} ${c.province} ${c.district} ${c.bizInfo || ""} ${c.memo || ""} ${c.ownerName || ""} ${policyText}`.toLowerCase();
-          if (!target.includes(q)) return false;
+          const polText = (c.policies || []).map(p => `${p.insurer} ${p.name} ${p.note || ""}`).join(" ");
+          const hay = `${c.name} ${c.ceo || ""} ${c.address} ${c.province} ${c.district} ${c.bizInfo || ""} ${c.memo || ""} ${polText}`.toLowerCase();
+          if (!hay.includes(q)) return false;
         }
         return true;
       });
     }
 
-    function calcDday(dateStr) {
-      if (!dateStr) return null;
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const target = new Date(dateStr);
-      target.setHours(0, 0, 0, 0);
-      return Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+    function setTypeFilter(t) {
+      typeFilter = t;
+      ["ALL", "CORP", "INDIV"].forEach(key => {
+        const btn = document.getElementById(`filter-${key}`);
+        btn.className = key === t
+          ? "px-3 py-1 rounded-full font-medium transition bg-blue-600 text-white"
+          : "px-3 py-1 rounded-full font-medium transition bg-slate-700 text-slate-300 hover:bg-slate-600";
+      });
+      renderAll();
     }
 
-    function getEarliestExpiry(customer) {
-      if (!customer.policies || customer.policies.length === 0) return "9999-12-31";
-      return customer.policies.map(p => p.expiry || "9999-12-31").sort()[0];
+    function clearSearch() {
+      document.getElementById("globalSearch").value = "";
+      renderAll();
     }
 
-    function renderMaps() {
-      const baseFiltered = getFilteredCustomers(true);
-      const bc = document.getElementById("mapBreadcrumb");
+    // 지도 내비게이션
+    function selectProvince(prov) {
+      selectedProvince = prov;
+      selectedDistrict = null;
+      renderAll();
+    }
+
+    function selectDistrict(dist) {
+      selectedDistrict = dist;
+      renderAll();
+    }
+
+    function resetToNational() {
+      selectedProvince = null;
+      selectedDistrict = null;
+      renderAll();
+    }
+
+    function goBackLevel() {
+      if (selectedDistrict) selectedDistrict = null;
+      else if (selectedProvince) selectedProvince = null;
+      renderAll();
+    }
+
+    function renderAll() {
+      renderSummary();
+      renderMap();
+      renderListHeader();
+      renderCustomerList();
+    }
+
+    function renderSummary() {
+      const base = getAccessibleCustomers();
+      const corpCnt = base.filter(c => c.type === "CORP").length;
+      const indivCnt = base.filter(c => c.type === "INDIV").length;
+      const polCnt = base.reduce((acc, c) => acc + (c.policies?.length || 0), 0);
+
+      document.getElementById("summaryStats").innerHTML = `
+        <span>전체 <strong class="text-white">${base.length}</strong></span>
+        <span>법인 <strong class="text-blue-300">${corpCnt}</strong></span>
+        <span>개인 <strong class="text-emerald-300">${indivCnt}</strong></span>
+        <span>보험 <strong class="text-amber-300">${polCnt}</strong></span>
+      `;
+    }
+
+    function renderMap() {
+      const baseList = getFilteredCustomers(true);
+      const bcEl = document.getElementById("mapBreadcrumb");
       const backBtn = document.getElementById("backBtn");
-      let bcHtml = `<button onclick="resetToNational()" class="${!selectedProvince ? 'text-slate-900' : 'text-blue-600 hover:underline'}">대한민국 전국</button>`;
-      if (selectedProvince) {
-        bcHtml += ` <span class="text-slate-400">/</span> <button onclick="selectProvince('${selectedProvince}')" class="${!selectedDistrict ? 'text-slate-900' : 'text-blue-600 hover:underline'}">${selectedProvince}</button>`;
-      }
-      if (selectedDistrict) {
-        bcHtml += ` <span class="text-slate-400">/</span> <span class="text-blue-700">${selectedDistrict}</span>`;
-      }
-      bc.innerHTML = bcHtml;
-      backBtn.classList.toggle("hidden", !selectedProvince);
-
       const natView = document.getElementById("nationalMapView");
       const provView = document.getElementById("provinceGridView");
 
       if (!selectedProvince) {
+        bcEl.innerHTML = `<button onclick="resetToNational()" class="text-blue-600 hover:underline">전국</button>`;
+        backBtn.classList.add("hidden");
         natView.classList.remove("hidden");
         provView.classList.add("hidden");
-        renderNationalGridMap(baseFiltered);
+
+        const counts = {};
+        baseList.forEach(c => { counts[c.province] = (counts[c.province] || 0) + 1; });
+
+        document.getElementById("nationalTileGrid").innerHTML = NATIONAL_GRID_MAP.map(item => {
+          const cnt = counts[item.name] || 0;
+          const hasData = cnt > 0;
+          const isJeju = item.name === "제주특별자치도";
+          return `
+            <button onclick="selectProvince('${item.name}')"
+              class="map-tile ${isJeju ? "col-span-2" : ""} relative rounded-xl p-2.5 text-left border ${
+                hasData
+                  ? "bg-blue-50/90 border-blue-400 hover:border-blue-600"
+                  : "bg-white border-slate-200 hover:border-slate-400"
+              }">
+              <span class="absolute top-1.5 right-1.5 text-[10px] font-bold px-1.5 py-0.2 rounded-full ${
+                hasData ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-400"
+              }">${cnt}</span>
+              <div class="font-bold text-sm text-slate-800">${item.short}</div>
+              <div class="text-[10px] text-slate-400 truncate mt-0.5">${item.name}</div>
+            </button>
+          `;
+        }).join("");
       } else {
+        bcEl.innerHTML = `
+          <button onclick="resetToNational()" class="text-blue-600 hover:underline">전국</button>
+          <span class="text-slate-400">/</span>
+          <button onclick="selectDistrict(null)" class="${selectedDistrict ? "text-blue-600 hover:underline" : "text-slate-800"}">${selectedProvince}</button>
+          ${selectedDistrict ? `<span class="text-slate-400">/</span><span class="text-slate-800">${selectedDistrict}</span>` : ""}
+        `;
+        backBtn.classList.remove("hidden");
         natView.classList.add("hidden");
         provView.classList.remove("hidden");
-        renderProvinceTiles(baseFiltered);
+
+        document.getElementById("provinceGuideText").textContent =
+          `${selectedProvince} 시·군·구 (${selectedDistrict ? selectedDistrict + " 선택됨" : "전체 보기"})`;
+
+        const provCustomers = baseList.filter(c => c.province === selectedProvince);
+        const distCounts = {};
+        provCustomers.forEach(c => { distCounts[c.district] = (distCounts[c.district] || 0) + 1; });
+
+        const districts = KOREA_REGIONS[selectedProvince] || [];
+        document.getElementById("districtTiles").innerHTML = districts.map(dist => {
+          const cnt = distCounts[dist] || 0;
+          const isSelected = selectedDistrict === dist;
+          const hasData = cnt > 0;
+          return `
+            <button onclick="selectDistrict('${dist}')"
+              class="map-tile relative rounded-xl p-2 text-left border ${
+                isSelected
+                  ? "bg-blue-600 border-blue-700 text-white"
+                  : hasData
+                    ? "bg-blue-50/90 border-blue-300 hover:border-blue-500 text-slate-800"
+                    : "bg-white border-slate-200 hover:border-slate-300 text-slate-700"
+              }">
+              <span class="absolute top-1.5 right-1.5 text-[10px] font-bold px-1.5 py-0.2 rounded-full ${
+                isSelected ? "bg-white text-blue-700" : hasData ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-400"
+              }">${cnt}</span>
+              <div class="font-bold text-xs truncate pr-4">${dist}</div>
+            </button>
+          `;
+        }).join("");
       }
     }
 
-    function renderNationalGridMap(baseList) {
-      const container = document.getElementById("nationalTileGrid");
-      container.innerHTML = NATIONAL_GRID_MAP.map(reg => {
-        const count = baseList.filter(c => c.province === reg.name).length;
-        const hasCust = count > 0;
+    function renderListHeader() {
+      const list = getFilteredCustomers(false);
+      let title = "전국 전체 고객";
+      let sub = "지역을 선택하거나 '+ 신규 고객'으로 추가하세요.";
 
-        return `
-          <button onclick="selectProvince('${reg.name}')"
-            class="tile-card relative p-3 rounded-xl border text-left flex flex-col justify-between min-h-[68px] ${
-              hasCust
-                ? 'bg-blue-50/90 border-blue-400 hover:bg-blue-100/80 shadow-xs'
-                : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50'
-            }">
-            <div class="flex items-start justify-between w-full">
-              <span class="text-[10px] font-medium ${hasCust ? 'text-blue-600' : 'text-slate-400'}">${reg.zone}</span>
-              ${hasCust
-                ? `<span class="bg-blue-600 text-white text-[11px] font-extrabold px-1.5 py-0.2 rounded-full leading-tight">${count}</span>`
-                : `<span class="text-[10px] text-slate-300">0</span>`
-              }
-            </div>
-            <div class="text-sm font-extrabold tracking-tight mt-1.5 ${hasCust ? 'text-slate-900' : 'text-slate-600'}">
-              ${reg.short}
-            </div>
-          </button>
-        `;
-      }).join("");
+      if (selectedProvince && selectedDistrict) {
+        title = `${selectedProvince} ${selectedDistrict}`;
+        sub = `${selectedDistrict} 등록 고객 목록`;
+      } else if (selectedProvince) {
+        title = `${selectedProvince} 전체`;
+        sub = `${selectedProvince} 관내 고객 목록`;
+      }
+
+      const q = document.getElementById("globalSearch").value.trim();
+      if (q) sub += ` · 검색어 "${q}"`;
+
+      document.getElementById("listTitle").textContent = title;
+      document.getElementById("listSubtitle").textContent = sub;
+      document.getElementById("listCountBadge").textContent = `${list.length}건`;
     }
 
-    function renderProvinceTiles(baseList) {
-      const districts = KOREA_REGIONS[selectedProvince] || [];
-      document.getElementById("provinceGuideText").innerHTML =
-        `<strong>${selectedProvince}</strong> 시·군·구를 선택하면 해당 지역 고객 리스트가 표시됩니다.`;
+    function getSoonestExpiry(cust) {
+      if (!cust.policies || cust.policies.length === 0) return "9999-12-31";
+      const valid = cust.policies.map(p => p.expiry).filter(Boolean).sort();
+      return valid[0] || "9999-12-31";
+    }
 
-      const container = document.getElementById("districtTiles");
-      const allCount = baseList.filter(c => c.province === selectedProvince).length;
+    function getExpiryBadge(expiryStr) {
+      if (!expiryStr) return "";
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const exp = new Date(expiryStr + "T00:00:00");
+      if (isNaN(exp.getTime())) return "";
+      const diffDays = Math.ceil((exp - today) / (1000 * 60 * 60 * 24));
 
-      let html = `
-        <button onclick="selectDistrict(null)"
-          class="tile-card p-2.5 rounded-xl border text-left flex items-center justify-between ${!selectedDistrict ? 'bg-blue-600 text-white border-blue-600 font-bold shadow-xs' : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'}">
-          <span class="text-xs">전체 보기</span>
-          <span class="text-[11px] px-1.5 py-0.5 rounded-full ${!selectedDistrict ? 'bg-blue-500 text-white' : 'bg-slate-100 text-slate-600'}">${allCount}</span>
-        </button>
-      `;
-
-      html += districts.map(dist => {
-        const count = baseList.filter(c => c.province === selectedProvince && c.district === dist).length;
-        const isSelected = selectedDistrict === dist;
-        return `
-          <button onclick="selectDistrict('${dist}')"
-            class="tile-card p-2.5 rounded-xl border text-left flex items-center justify-between ${isSelected ? 'bg-blue-600 text-white border-blue-600 font-bold shadow-xs' : (count > 0 ? 'bg-blue-50/80 border-blue-300 text-slate-900 font-semibold hover:bg-blue-100/70' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50')}">
-            <span class="text-xs truncate">${dist}</span>
-            ${count > 0 ? `<span class="text-[11px] font-bold px-1.5 py-0.5 rounded-full ${isSelected ? 'bg-white text-blue-600' : 'bg-blue-600 text-white'}">${count}</span>` : ''}
-          </button>
-        `;
-      }).join("");
-
-      container.innerHTML = html;
+      if (diffDays < 0) {
+        return `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-600">만기경과(${expiryStr})</span>`;
+      }
+      if (diffDays <= 30) {
+        return `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-700">D-${diffDays} (${expiryStr})</span>`;
+      }
+      return `<span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">만기 ${expiryStr}</span>`;
     }
 
     function renderCustomerList() {
-      let list = getFilteredCustomers(false);
       const sortBy = document.getElementById("sortSelect").value;
+      const list = [...getFilteredCustomers(false)];
 
-      if (sortBy === "recent") list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-      else if (sortBy === "name") list.sort((a, b) => a.name.localeCompare(b.name, "ko"));
-      else if (sortBy === "region") list.sort((a, b) => `${a.province} ${a.district}`.localeCompare(`${b.province} ${b.district}`, "ko"));
-      else if (sortBy === "expiry") list.sort((a, b) => getEarliestExpiry(a).localeCompare(getEarliestExpiry(b)));
-
-      const titleEl = document.getElementById("listTitle");
-      if (selectedDistrict) titleEl.textContent = `${selectedProvince} ${selectedDistrict} 고객 리스트`;
-      else if (selectedProvince) titleEl.textContent = `${selectedProvince} 전체 고객 리스트`;
-      else titleEl.textContent = `전국 전체 고객 리스트`;
-
-      document.getElementById("listCountBadge").textContent = `${list.length}건`;
+      list.sort((a, b) => {
+        if (sortBy === "name") return (a.name || "").localeCompare(b.name || "", "ko");
+        if (sortBy === "expiry") return getSoonestExpiry(a).localeCompare(getSoonestExpiry(b));
+        if (sortBy === "region") return `${a.province}${a.district}`.localeCompare(`${b.province}${b.district}`, "ko");
+        return (b.createdAt || 0) - (a.createdAt || 0);
+      });
 
       const container = document.getElementById("customerListContainer");
       if (list.length === 0) {
         container.innerHTML = `
-          <div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
-            <p class="text-slate-500 text-sm font-medium">등록된 고객 데이터가 없습니다.</p>
-            <button onclick="openCustomerModal(true)" class="mt-3 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold px-4 py-2 rounded-lg transition">
-              + 새 고객 등록하기
-            </button>
+          <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-10 text-center">
+            <p class="text-slate-600 font-semibold text-sm">조건에 맞는 고객이 없습니다.</p>
+            <p class="text-xs text-slate-400 mt-1">다른 지역을 선택하거나 '+ 신규 고객' 버튼으로 등록해 보세요.</p>
           </div>
         `;
         return;
@@ -1017,280 +1068,249 @@
 
       container.innerHTML = list.map(c => {
         const isCorp = c.type === "CORP";
-        const policies = c.policies || [];
-        let urgentBadge = "";
-        policies.forEach(p => {
-          const dday = calcDday(p.expiry);
-          if (dday !== null && dday <= 30 && dday >= -30) {
-            const label = dday < 0 ? `만기경과 ${Math.abs(dday)}일` : (dday === 0 ? "오늘만기" : `만기 D-${dday}`);
-            urgentBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">⏰ ${label}</span>`;
-          }
-        });
+        const polCount = c.policies?.length || 0;
+        const soonest = getSoonestExpiry(c);
+        const expBadge = soonest !== "9999-12-31" ? getExpiryBadge(soonest) : "";
+        const owner = users.find(u => u.id === c.ownerId);
 
         return `
           <div onclick="openDetailModal('${c.id}')"
-            class="bg-white rounded-2xl border border-slate-200 hover:border-blue-400 hover:shadow-md p-4 transition cursor-pointer flex flex-col justify-between group">
+            class="bg-white rounded-2xl border border-slate-200 hover:border-blue-400 p-4 cursor-pointer transition flex flex-col justify-between gap-3">
             <div>
-              <div class="flex items-start justify-between gap-2 mb-1.5">
+              <div class="flex items-center justify-between gap-2 mb-1.5">
                 <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="text-[11px] font-bold px-2 py-0.5 rounded ${isCorp ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}">
-                    ${isCorp ? '🏢 법인' : '👤 개인'}
-                  </span>
-                  <span class="text-xs font-semibold text-slate-500">${c.province.replace("특별시","").replace("광역시","").replace("특별자치도","").replace("특별자치시","")} ${c.district}</span>
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded ${
+                    isCorp ? "bg-blue-100 text-blue-700" : "bg-emerald-100 text-emerald-700"
+                  }">${isCorp ? "법인" : "개인"}</span>
+                  <span class="text-xs text-slate-500 font-medium">${escapeHtml(c.province)} ${escapeHtml(c.district)}</span>
                 </div>
-                ${urgentBadge}
+                ${expBadge}
               </div>
 
-              <h3 class="text-base font-bold text-slate-900 group-hover:text-blue-600 transition">${c.name}</h3>
-              <p class="text-xs text-slate-500 mt-1 line-clamp-1">📍 ${c.address}</p>
+              <h3 class="font-bold text-slate-900 text-base truncate">${escapeHtml(c.name)}</h3>
+              <p class="text-xs text-slate-500 truncate mt-0.5">${escapeHtml(c.address)}</p>
 
-              <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
-                <span>${isCorp ? '대표' : '성함'}: <strong class="text-slate-800">${c.ceo || '-'}</strong></span>
-                ${isCorp && c.employees ? `<span>임직원: <strong class="text-slate-800">${c.employees}명</strong></span>` : `<span>${c.phone || ''}</span>`}
+              <div class="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
+                ${c.ceo ? `<span>${isCorp ? "대표" : "고객"}: <strong>${escapeHtml(c.ceo)}</strong></span>` : ""}
+                ${c.phone ? `<span>${escapeHtml(c.phone)}</span>` : ""}
               </div>
             </div>
 
-            <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <span class="text-xs font-semibold text-blue-700">🛡️ 보험 ${policies.length}건</span>
-                ${currentUser && currentUser.role === 'ADMIN' ? `<span class="text-[11px] text-slate-400">· ${c.ownerName || '-'}</span>` : ''}
-              </div>
-              <div class="flex items-center gap-2">
-                <a href="https://map.naver.com/v5/search/${encodeURIComponent(c.address)}" target="_blank" onclick="event.stopPropagation()"
-                  class="text-[11px] bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-semibold px-2 py-0.5 rounded transition">
-                  🗺️ 네이버지도
-                </a>
-                <span class="text-[11px] text-slate-400 group-hover:text-blue-600 font-medium">상세 →</span>
-              </div>
+            <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
+              <span class="font-semibold text-blue-700">가입 보험 ${polCount}건</span>
+              <span class="text-[11px] text-slate-400">${owner ? escapeHtml(owner.name) : ""}</span>
             </div>
           </div>
         `;
       }).join("");
     }
 
-    function renderSummaryStats() {
-      const accessible = getAccessibleCustomers();
-      const corpCnt = accessible.filter(c => c.type === "CORP").length;
-      const indivCnt = accessible.filter(c => c.type === "INDIV").length;
-      const totalPolicies = accessible.reduce((acc, c) => acc + (c.policies ? c.policies.length : 0), 0);
-      document.getElementById("summaryStats").innerHTML = `
-        <span>전체 <strong class="text-white">${accessible.length}</strong></span>
-        <span>법인 <strong class="text-blue-300">${corpCnt}</strong></span>
-        <span>개인 <strong class="text-emerald-300">${indivCnt}</strong></span>
-        <span class="hidden sm:inline">보유계약 <strong class="text-amber-300">${totalPolicies}건</strong></span>
-      `;
-    }
-
-    function renderAll() {
-      renderSummaryStats();
-      renderMaps();
-      renderCustomerList();
-    }
-
-    function resetToNational() { selectedProvince = null; selectedDistrict = null; renderAll(); }
-    function selectProvince(prov) { selectedProvince = prov; selectedDistrict = null; renderAll(); }
-    function selectDistrict(dist) { selectedDistrict = (selectedDistrict === dist) ? null : dist; renderAll(); }
-    function goBackLevel() {
-      if (selectedDistrict) selectedDistrict = null;
-      else if (selectedProvince) selectedProvince = null;
-      renderAll();
-    }
-    function setTypeFilter(type) {
-      typeFilter = type;
-      ["ALL", "CORP", "INDIV"].forEach(t => {
-        const btn = document.getElementById(`filter-${t}`);
-        btn.className = t === type
-          ? "px-3 py-1 rounded-full font-medium transition bg-blue-600 text-white"
-          : "px-3 py-1 rounded-full font-medium transition bg-slate-700 text-slate-300 hover:bg-slate-600";
-      });
-      renderAll();
-    }
-    function clearSearch() { document.getElementById("globalSearch").value = ""; renderAll(); }
-
+    // 상세 모달 & 보험 관리
     function openDetailModal(id) {
-      const c = customers.find(item => item.id === id);
-      if (!c) return;
       activeDetailCustomerId = id;
-      const isCorp = c.type === "CORP";
-
-      document.getElementById("detailTypeBadge").textContent = isCorp ? "🏢 법인고객" : "👤 개인고객";
-      document.getElementById("detailTypeBadge").className = `text-[11px] font-bold px-2 py-0.5 rounded ${isCorp ? 'bg-blue-500 text-white' : 'bg-emerald-500 text-white'}`;
-      document.getElementById("detailRegionBadge").textContent = `${c.province} ${c.district}`;
-      document.getElementById("detailOwnerBadge").textContent = `담당: ${c.ownerName || '-'}`;
-      document.getElementById("detailName").textContent = c.name;
-      document.getElementById("detailAddress").textContent = c.address;
-      document.getElementById("detailMapLink").href = `https://map.naver.com/v5/search/${encodeURIComponent(c.address)}`;
-
-      document.getElementById("detailCeoLabel").textContent = isCorp ? "대표자 성함" : "고객 성함";
-      document.getElementById("detailCeo").textContent = c.ceo || "-";
-      const phoneEl = document.getElementById("detailPhone");
-      phoneEl.textContent = c.phone || "-";
-      phoneEl.href = c.phone ? `tel:${c.phone}` : "#";
-
-      document.getElementById("detailBizNumBox").classList.toggle("hidden", !isCorp);
-      document.getElementById("detailEmpBox").classList.toggle("hidden", !isCorp);
-      document.getElementById("detailBizInfo").textContent = c.bizInfo || "-";
-      document.getElementById("detailEmpInfo").textContent = c.employees ? `${c.employees}명` : "-";
-      document.getElementById("detailMemo").textContent = c.memo || "등록된 메모가 없습니다.";
-
       closePolicyForm();
-      renderDetailPolicies(c);
+      renderDetailModal();
       document.getElementById("detailModal").classList.remove("hidden");
     }
 
     function closeDetailModal() {
-      document.getElementById("detailModal").classList.add("hidden");
       activeDetailCustomerId = null;
+      document.getElementById("detailModal").classList.add("hidden");
     }
 
-    function renderDetailPolicies(customer) {
-      const policies = customer.policies || [];
-      document.getElementById("detailPolicyCount").textContent = `${policies.length}건`;
-      const container = document.getElementById("detailPoliciesList");
+    function renderDetailModal() {
+      const c = customers.find(item => item.id === activeDetailCustomerId);
+      if (!c) return;
 
-      if (policies.length === 0) {
-        container.innerHTML = `<div class="text-xs text-slate-400 text-center py-5 bg-slate-50 rounded-xl border border-dashed border-slate-200">등록된 보험 계약이 없습니다. 우측 상단 '+ 보험 추가'를 눌러 등록하세요.</div>`;
-        return;
+      const isCorp = c.type === "CORP";
+      const owner = users.find(u => u.id === c.ownerId);
+
+      document.getElementById("detailTypeBadge").textContent = isCorp ? "법인고객" : "개인고객";
+      document.getElementById("detailTypeBadge").className = `text-[11px] font-bold px-2 py-0.5 rounded ${
+        isCorp ? "bg-blue-500 text-white" : "bg-emerald-500 text-white"
+      }`;
+      document.getElementById("detailRegionBadge").textContent = `${c.province} ${c.district}`;
+      document.getElementById("detailOwnerBadge").textContent = `담당: ${owner ? owner.name : c.ownerId}`;
+      document.getElementById("detailName").textContent = c.name;
+      document.getElementById("detailAddress").textContent = c.address;
+      document.getElementById("detailCeoLabel").textContent = isCorp ? "대표자" : "고객명";
+      document.getElementById("detailCeo").textContent = c.ceo || "-";
+
+      const phoneEl = document.getElementById("detailPhone");
+      phoneEl.textContent = c.phone || "-";
+      phoneEl.href = c.phone ? `tel:${c.phone.replace(/[^0-9+]/g, "")}` : "#";
+
+      document.getElementById("detailBizNumBox").classList.toggle("hidden", !isCorp);
+      document.getElementById("detailEmpBox").classList.toggle("hidden", !isCorp);
+      if (isCorp) {
+        document.getElementById("detailBizInfo").textContent = c.bizInfo || "-";
+        document.getElementById("detailEmpInfo").textContent = c.employees ? `${c.employees}명` : "-";
       }
 
-      container.innerHTML = policies.map(p => {
-        const dday = calcDday(p.expiry);
-        let ddayBadge = "";
-        if (dday !== null) {
-          if (dday < 0) ddayBadge = `<span class="text-[11px] font-bold px-2 py-0.5 rounded bg-rose-100 text-rose-700">만기경과 (${Math.abs(dday)}일)</span>`;
-          else if (dday <= 30) ddayBadge = `<span class="text-[11px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">갱신임박 D-${dday}</span>`;
-          else ddayBadge = `<span class="text-[11px] font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-600">만기 ${p.expiry} (D-${dday})</span>`;
-        }
+      document.getElementById("detailMemo").textContent = c.memo || "등록된 메모가 없습니다.";
+      document.getElementById("detailMapLink").href =
+        `https://map.naver.com/v5/search/${encodeURIComponent(c.address || c.name)}`;
 
-        return `
-          <div class="bg-white border border-slate-200 rounded-xl p-3.5 flex flex-col gap-1.5">
-            <div class="flex items-start justify-between gap-2">
-              <div>
-                <span class="text-xs font-bold text-blue-600">${p.insurer}</span>
-                <h5 class="font-bold text-slate-900 text-sm">${p.name}</h5>
+      const policies = c.policies || [];
+      document.getElementById("detailPolicyCount").textContent = `${policies.length}건`;
+
+      const listEl = document.getElementById("detailPoliciesList");
+      if (policies.length === 0) {
+        listEl.innerHTML = `<div class="text-xs text-slate-400 bg-slate-50 border border-slate-200 rounded-xl p-4 text-center">등록된 보험 계약이 없습니다.</div>`;
+      } else {
+        listEl.innerHTML = policies.map(p => `
+          <div class="bg-white border border-slate-200 rounded-xl p-3.5 flex items-start justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-xs font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded">${escapeHtml(p.insurer || "보험사 미기재")}</span>
+                <span class="font-bold text-slate-900 text-sm">${escapeHtml(p.name || "상품명 미기재")}</span>
+                ${p.expiry ? getExpiryBadge(p.expiry) : ""}
               </div>
-              <div class="flex items-center gap-1.5">
-                ${ddayBadge}
-                <button onclick="deletePolicy('${p.id}')" title="계약 삭제" class="text-slate-400 hover:text-rose-600 text-xs px-1">🗑️</button>
+              <div class="text-xs text-slate-600 flex flex-wrap gap-x-3 gap-y-0.5">
+                ${p.number ? `<span>증권번호: ${escapeHtml(p.number)}</span>` : ""}
+                ${p.premium ? `<span>보험료: <strong>${escapeHtml(p.premium)}</strong></span>` : ""}
               </div>
+              ${p.note ? `<p class="text-xs text-slate-500">${escapeHtml(p.note)}</p>` : ""}
             </div>
-            <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600 mt-1">
-              ${p.number ? `<span>증권번호: <strong>${p.number}</strong></span>` : ''}
-              ${p.premium ? `<span>보험료: <strong class="text-slate-800">${p.premium}</strong></span>` : ''}
-            </div>
-            ${p.note ? `<p class="text-xs text-slate-500 bg-slate-50 px-2.5 py-1.5 rounded-lg mt-1">📝 ${p.note}</p>` : ''}
+            <button onclick="deletePolicy('${p.id}')" class="text-xs text-slate-400 hover:text-rose-600 px-1.5 py-0.5">삭제</button>
           </div>
-        `;
-      }).join("");
+        `).join("");
+      }
     }
 
-    function openPolicyForm() { document.getElementById("policyAddForm").classList.remove("hidden"); }
-    function closePolicyForm() {
-      document.getElementById("policyAddForm").classList.add("hidden");
+    function openPolicyForm() {
       ["polInsurer", "polName", "polNumber", "polPremium", "polExpiry", "polNote"].forEach(id => {
         document.getElementById(id).value = "";
       });
+      document.getElementById("policyAddForm").classList.remove("hidden");
+    }
+
+    function closePolicyForm() {
+      document.getElementById("policyAddForm").classList.add("hidden");
     }
 
     async function saveNewPolicy() {
       const c = customers.find(item => item.id === activeDetailCustomerId);
       if (!c) return;
+
       const insurer = document.getElementById("polInsurer").value.trim();
       const name = document.getElementById("polName").value.trim();
-      if (!insurer || !name) { alert("보험사와 상품명을 입력해 주세요."); return; }
+      if (!insurer && !name) {
+        alert("보험사 또는 상품명을 입력해 주세요.");
+        return;
+      }
 
-      const updated = {
-        ...c,
-        policies: [
-          ...(c.policies || []),
-          {
-            id: "pol-" + Date.now(), insurer, name,
-            number: document.getElementById("polNumber").value.trim(),
-            premium: document.getElementById("polPremium").value.trim(),
-            expiry: document.getElementById("polExpiry").value,
-            note: document.getElementById("polNote").value.trim()
-          }
-        ]
+      const newPol = {
+        id: "pol_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        insurer,
+        name,
+        number: document.getElementById("polNumber").value.trim(),
+        premium: document.getElementById("polPremium").value.trim(),
+        expiry: document.getElementById("polExpiry").value,
+        note: document.getElementById("polNote").value.trim()
       };
+
+      const updated = { ...c, policies: [...(c.policies || []), newPol] };
       await window.dbSetCustomer(updated);
       closePolicyForm();
     }
 
     async function deletePolicy(polId) {
-      if (!confirm("이 보험 계약을 삭제하시겠습니까?")) return;
       const c = customers.find(item => item.id === activeDetailCustomerId);
       if (!c) return;
-      const updated = {
-        ...c,
-        policies: (c.policies || []).filter(p => p.id !== polId)
-      };
+      if (!confirm("이 보험 계약을 삭제하시겠습니까?")) return;
+      const updated = { ...c, policies: (c.policies || []).filter(p => p.id !== polId) };
       await window.dbSetCustomer(updated);
     }
 
-    function initProvinceSelect() {
-      const provSelect = document.getElementById("custProvince");
-      provSelect.innerHTML = Object.keys(KOREA_REGIONS).map(p => `<option value="${p}">${p}</option>`).join("");
+    // 고객 등록/수정/삭제
+    function initFormProvinceOptions() {
+      if (provinceSelectInitialized) return;
+      const provSel = document.getElementById("custProvince");
+      provSel.innerHTML = Object.keys(KOREA_REGIONS)
+        .map(p => `<option value="${p}">${p}</option>`)
+        .join("");
       updateFormDistrictOptions();
+      provinceSelectInitialized = true;
     }
 
-    function updateFormDistrictOptions() {
+    function updateFormDistrictOptions(selectedDist = null) {
       const prov = document.getElementById("custProvince").value;
-      const distSelect = document.getElementById("custDistrict");
+      const distSel = document.getElementById("custDistrict");
       const list = KOREA_REGIONS[prov] || [];
-      distSelect.innerHTML = list.map(d => `<option value="${d}">${d}</option>`).join("");
+      distSel.innerHTML = list.map(d => `<option value="${d}">${d}</option>`).join("");
+      if (selectedDist && list.includes(selectedDist)) {
+        distSel.value = selectedDist;
+      }
     }
 
     function toggleCorpFields() {
       const isCorp = document.getElementById("custType").value === "CORP";
-      document.getElementById("custNameLabel").textContent = isCorp ? "법인명 (단체명) *" : "개인 고객 성함 *";
-      document.getElementById("custCeoLabel").textContent = isCorp ? "대표자 성함" : "직업 / 호칭";
+      document.getElementById("custNameLabel").textContent = isCorp ? "법인명 *" : "고객명 *";
+      document.getElementById("custName").placeholder = isCorp ? "예: ㈜한국물류" : "예: 홍길동";
+      document.getElementById("custCeoLabel").textContent = isCorp ? "대표자" : "호칭 / 참고명";
       document.getElementById("corpOnlyRow").classList.toggle("hidden", !isCorp);
     }
 
-    function openCustomerModal(useCurrentRegion = false) {
-      document.getElementById("editCustomerId").value = "";
-      document.getElementById("formModalTitle").textContent = "신규 고객 등록";
+    function openCustomerModal(editData = null) {
+      initFormProvinceOptions();
       document.getElementById("customerForm").reset();
-      document.getElementById("custType").value = typeFilter === "INDIV" ? "INDIV" : "CORP";
-      toggleCorpFields();
 
-      if (useCurrentRegion && selectedProvince) {
-        document.getElementById("custProvince").value = selectedProvince;
-        updateFormDistrictOptions();
-        if (selectedDistrict) document.getElementById("custDistrict").value = selectedDistrict;
+      if (editData) {
+        document.getElementById("formModalTitle").textContent = "고객 정보 수정";
+        document.getElementById("editCustomerId").value = editData.id;
+        document.getElementById("custType").value = editData.type || "CORP";
+        document.getElementById("custName").value = editData.name || "";
+        document.getElementById("custProvince").value = editData.province || "서울특별시";
+        updateFormDistrictOptions(editData.district);
+        document.getElementById("custAddress").value = editData.address || "";
+        document.getElementById("custCeo").value = editData.ceo || "";
+        document.getElementById("custPhone").value = editData.phone || "";
+        document.getElementById("custBizInfo").value = editData.bizInfo || "";
+        document.getElementById("custEmployees").value = editData.employees || "";
+        document.getElementById("custMemo").value = editData.memo || "";
       } else {
-        document.getElementById("custProvince").value = "서울특별시";
-        updateFormDistrictOptions();
+        document.getElementById("formModalTitle").textContent = "신규 고객 등록";
+        document.getElementById("editCustomerId").value = "";
+        document.getElementById("custType").value = typeFilter === "INDIV" ? "INDIV" : "CORP";
+        if (selectedProvince) {
+          document.getElementById("custProvince").value = selectedProvince;
+          updateFormDistrictOptions(selectedDistrict);
+        } else {
+          updateFormDistrictOptions();
+        }
       }
+
+      toggleCorpFields();
       document.getElementById("customerFormModal").classList.remove("hidden");
+    }
+
+    function closeCustomerModal() {
+      document.getElementById("customerFormModal").classList.add("hidden");
     }
 
     function editCurrentCustomer() {
       const c = customers.find(item => item.id === activeDetailCustomerId);
       if (!c) return;
-      document.getElementById("editCustomerId").value = c.id;
-      document.getElementById("formModalTitle").textContent = "고객 정보 수정";
-      document.getElementById("custType").value = c.type;
-      toggleCorpFields();
-      document.getElementById("custName").value = c.name;
-      document.getElementById("custProvince").value = c.province;
-      updateFormDistrictOptions();
-      document.getElementById("custDistrict").value = c.district;
-      document.getElementById("custAddress").value = c.address;
-      document.getElementById("custCeo").value = c.ceo || "";
-      document.getElementById("custPhone").value = c.phone || "";
-      document.getElementById("custBizInfo").value = c.bizInfo || "";
-      document.getElementById("custEmployees").value = c.employees || "";
-      document.getElementById("custMemo").value = c.memo || "";
-      document.getElementById("customerFormModal").classList.remove("hidden");
+      openCustomerModal(c);
     }
 
-    function closeCustomerModal() { document.getElementById("customerFormModal").classList.add("hidden"); }
+    async function deleteCurrentCustomer() {
+      const c = customers.find(item => item.id === activeDetailCustomerId);
+      if (!c) return;
+      if (!confirm(`"${c.name}" 고객 정보를 삭제하시겠습니까?`)) return;
+      await window.dbDeleteCustomer(c.id);
+      closeDetailModal();
+    }
 
     async function handleSaveCustomer(e) {
       e.preventDefault();
       const editId = document.getElementById("editCustomerId").value;
+      const existing = editId ? customers.find(c => c.id === editId) : null;
+
       const payload = {
+        id: existing ? existing.id : "cust_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        ownerId: existing ? existing.ownerId : currentUser.id,
         type: document.getElementById("custType").value,
         name: document.getElementById("custName").value.trim(),
         province: document.getElementById("custProvince").value,
@@ -1299,80 +1319,75 @@
         ceo: document.getElementById("custCeo").value.trim(),
         phone: document.getElementById("custPhone").value.trim(),
         bizInfo: document.getElementById("custBizInfo").value.trim(),
-        employees: document.getElementById("custEmployees").value ? Number(document.getElementById("custEmployees").value) : null,
-        memo: document.getElementById("custMemo").value.trim()
+        employees: document.getElementById("custEmployees").value.trim(),
+        memo: document.getElementById("custMemo").value.trim(),
+        policies: existing ? (existing.policies || []) : [],
+        createdAt: existing ? (existing.createdAt || Date.now()) : Date.now()
       };
 
-      if (editId) {
-        const existing = customers.find(c => c.id === editId);
-        if (existing) {
-          await window.dbSetCustomer({ ...existing, ...payload });
-          closeCustomerModal();
-        }
-      } else {
-        const newCust = {
-          id: "cust-" + Date.now(),
-          ownerId: currentUser.id,
-          ownerName: currentUser.name,
-          createdAt: Date.now(),
-          ...payload,
-          policies: []
-        };
-        await window.dbSetCustomer(newCust);
-        closeCustomerModal();
+      await window.dbSetCustomer(payload);
+      closeCustomerModal();
+      if (activeDetailCustomerId === payload.id) {
+        renderDetailModal();
       }
     }
 
-    async function deleteCurrentCustomer() {
-      if (!confirm("이 고객의 모든 정보와 보험 계약 내역을 삭제하시겠습니까?")) return;
-      const targetId = activeDetailCustomerId;
-      closeDetailModal();
-      await window.dbDeleteCustomer(targetId);
-    }
-
+    // 백업 / 복원
     function exportData() {
-      const backupPayload = { users, customers };
-      const dataStr = JSON.stringify(backupPayload, null, 2);
-      const blob = new Blob([dataStr], { type: "application/json" });
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        customers: getAccessibleCustomers()
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `고객지도CRM_클라우드백업_${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `고객지도CRM_백업_${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
     }
 
-    function importData(event) {
-      const file = event.target.files[0];
+    async function importData(e) {
+      const file = e.target.files?.[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = async function(e) {
-        try {
-          const parsed = JSON.parse(e.target.result);
-          const list = Array.isArray(parsed?.customers) ? parsed.customers : (Array.isArray(parsed) ? parsed : null);
-          if (!list) {
-            alert("올바른 백업 파일 형식이 아닙니다.");
-            return;
-          }
-          if (confirm(`총 ${list.length}건의 고객 데이터를 클라우드에 반영하시겠습니까?`)) {
-            for (const c of list) {
-              const item = {
-                ...c,
-                id: c.id || ("cust-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6)),
-                ownerId: c.ownerId || currentUser.id,
-                ownerName: c.ownerName || currentUser.name,
-                createdAt: c.createdAt || Date.now()
-              };
-              await window.dbSetCustomer(item);
-            }
-            alert("클라우드 데이터 복원이 완료되었습니다.");
-          }
-        } catch (err) {
-          alert("파일을 읽는 중 오류가 발생했습니다.");
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        const list = Array.isArray(parsed) ? parsed : parsed.customers;
+        if (!Array.isArray(list)) {
+          alert("올바른 백업 파일 형식이 아닙니다.");
+          return;
         }
-        event.target.value = "";
-      };
-      reader.readAsText(file);
+        if (!confirm(`${list.length}건의 고객 데이터를 클라우드에 반영(덮어쓰기/추가)하시겠습니까?`)) return;
+
+        for (const item of list) {
+          if (!item || !item.name) continue;
+          const docObj = {
+            ...item,
+            id: item.id || ("cust_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6)),
+            ownerId: currentUser.role === "ADMIN" && item.ownerId ? item.ownerId : currentUser.id,
+            policies: Array.isArray(item.policies) ? item.policies : [],
+            createdAt: item.createdAt || Date.now()
+          };
+          await window.dbSetCustomer(docObj);
+        }
+        alert("복원이 완료되었습니다.");
+      } catch (err) {
+        console.error(err);
+        alert("파일을 읽는 중 오류가 발생했습니다.");
+      } finally {
+        e.target.value = "";
+      }
+    }
+
+    function escapeHtml(str) {
+      if (!str) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
     }
   </script>
 </body>
