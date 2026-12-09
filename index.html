@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>전국 지도 기반 법인·개인 고객 CRM</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
@@ -21,33 +21,15 @@
       stroke-linejoin: round;
       transition: fill-opacity 0.16s ease, stroke-width 0.16s ease, stroke 0.16s ease;
     }
-    .pastel-region:hover {
-      fill-opacity: 0.75;
-      stroke: #334155;
-      stroke-width: 1.35px;
-    }
-    .pastel-region.is-selected {
-      stroke: #2563eb;
-      stroke-width: 1.8px;
-    }
-    .map-label-group {
-      pointer-events: none;
-      user-select: none;
-    }
+    .pastel-region:hover { fill-opacity: 0.75; stroke: #334155; stroke-width: 1.35px; }
+    .pastel-region.is-selected { stroke: #2563eb; stroke-width: 1.8px; }
+    .map-label-group { pointer-events: none; user-select: none; }
     .map-region-title {
-      font-size: 10.5px;
-      font-weight: 600;
-      fill: #334155;
-      paint-order: stroke;
-      stroke: rgba(255, 255, 255, 0.9);
-      stroke-width: 2.6px;
-      stroke-linecap: round;
-      stroke-linejoin: round;
+      font-size: 10.5px; font-weight: 600; fill: #334155;
+      paint-order: stroke; stroke: rgba(255,255,255,0.9); stroke-width: 2.6px;
+      stroke-linecap: round; stroke-linejoin: round;
     }
-    .map-count-pill {
-      font-size: 9.5px;
-      font-weight: 700;
-    }
+    .map-count-pill { font-size: 9.5px; font-weight: 700; }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
@@ -56,73 +38,70 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
+  <!-- 초기 로딩 (인증 상태 확인 중) -->
+  <div id="bootScreen" class="min-h-screen flex items-center justify-center bg-slate-900 text-slate-400 text-sm">
+    로그인 상태를 확인하는 중...
+  </div>
+
   <!-- ==========================================
        1. 로그인 / 회원가입 화면
        ========================================== -->
-  <div id="authScreen" class="min-h-screen flex items-center justify-center p-4 bg-slate-900">
+  <div id="authScreen" class="hidden min-h-screen flex items-center justify-center p-4 bg-slate-900">
     <div class="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden border border-slate-200">
       <div class="p-6 bg-slate-900 text-white text-center">
-        <div class="w-11 h-11 rounded-xl bg-blue-600 mx-auto flex items-center justify-center text-xl mb-2.5">
-          📍
-        </div>
+        <div class="w-11 h-11 rounded-xl bg-blue-600 mx-auto flex items-center justify-center text-xl mb-2.5">📍</div>
         <h1 class="text-lg font-bold tracking-tight">고객 지도 CRM</h1>
         <p class="text-xs text-slate-400 mt-1">전국 시·도 및 구·군별 법인·개인 고객관리</p>
       </div>
 
       <div class="grid grid-cols-2 border-b border-slate-200 text-sm font-semibold">
-        <button id="tabLoginBtn" onclick="switchAuthTab('login')" class="py-3 text-blue-600 border-b-2 border-blue-600 bg-white">
-          로그인
-        </button>
-        <button id="tabSignupBtn" onclick="switchAuthTab('signup')" class="py-3 text-slate-500 hover:text-slate-800 bg-slate-50">
-          회원가입 신청
-        </button>
+        <button id="tabLoginBtn" onclick="switchAuthTab('login')" class="py-3 text-blue-600 border-b-2 border-blue-600 bg-white">로그인</button>
+        <button id="tabSignupBtn" onclick="switchAuthTab('signup')" class="py-3 text-slate-500 hover:text-slate-800 bg-slate-50">회원가입 신청</button>
       </div>
 
       <form id="loginForm" onsubmit="handleLogin(event)" class="p-6 space-y-4 text-sm">
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">아이디</label>
-          <input type="text" id="loginId" required placeholder="아이디 입력"
+          <input type="text" id="loginId" required autocomplete="username" maxlength="20" placeholder="아이디 입력"
             class="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 focus:outline-none focus:border-blue-600" />
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">비밀번호</label>
-          <input type="password" id="loginPw" required placeholder="비밀번호 입력"
+          <input type="password" id="loginPw" required autocomplete="current-password" placeholder="비밀번호 입력"
             class="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 focus:outline-none focus:border-blue-600" />
         </div>
         <div id="loginErrorMsg" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-lg p-2.5 font-medium"></div>
-        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-2.5 rounded-lg transition">
+        <button id="loginSubmitBtn" type="submit" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-2.5 rounded-lg transition">
           로그인
         </button>
         <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-[11px] text-slate-500 leading-relaxed">
-          초기 관리자: <code class="bg-white px-1.5 py-0.5 rounded border text-slate-800 font-semibold">admin</code> /
-          <code class="bg-white px-1.5 py-0.5 rounded border text-slate-800 font-semibold">1234</code>
-          (로그인 후 <strong>[구성원 관리]</strong>에서 비밀번호 변경 및 가입 승인 가능)
+          계정이 없으면 <strong>[회원가입 신청]</strong> 후 관리자 승인을 받아야 로그인할 수 있습니다.
         </div>
       </form>
 
       <form id="signupForm" onsubmit="handleSignup(event)" class="hidden p-6 space-y-3.5 text-sm">
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">성함 *</label>
-          <input type="text" id="signupName" required placeholder="예: 홍길동"
+          <input type="text" id="signupName" required maxlength="40" placeholder="예: 홍길동"
             class="w-full border border-slate-300 rounded-lg px-3.5 py-2 focus:outline-none focus:border-blue-600" />
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">소속 / 직책</label>
-          <input type="text" id="signupDept" placeholder="예: 비비티사업단 / 팀장"
+          <input type="text" id="signupDept" maxlength="60" placeholder="예: 비비티사업단 / 팀장"
             class="w-full border border-slate-300 rounded-lg px-3.5 py-2 focus:outline-none focus:border-blue-600" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">아이디 *</label>
-          <input type="text" id="signupId" required placeholder="영문/숫자 조합"
+          <label class="block text-xs font-semibold text-slate-600 mb-1">아이디 * <span class="font-normal text-slate-400">(영문 소문자·숫자·_- 3~20자)</span></label>
+          <input type="text" id="signupId" required maxlength="20" autocomplete="username" placeholder="영문/숫자 조합"
             class="w-full border border-slate-300 rounded-lg px-3.5 py-2 focus:outline-none focus:border-blue-600" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">비밀번호 *</label>
-          <input type="password" id="signupPw" required placeholder="비밀번호 입력"
+          <label class="block text-xs font-semibold text-slate-600 mb-1">비밀번호 * <span class="font-normal text-slate-400">(6자 이상)</span></label>
+          <input type="password" id="signupPw" required minlength="6" autocomplete="new-password" placeholder="비밀번호 입력"
             class="w-full border border-slate-300 rounded-lg px-3.5 py-2 focus:outline-none focus:border-blue-600" />
         </div>
         <div id="signupFeedbackMsg" class="hidden text-xs rounded-lg p-2.5 font-medium"></div>
-        <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 rounded-lg transition">
+        <button id="signupSubmitBtn" type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 rounded-lg transition">
           승인 요청하기
         </button>
       </form>
@@ -136,9 +115,7 @@
     <header class="bg-slate-900 text-white sticky top-0 z-30 border-b border-slate-800">
       <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-2.5 cursor-pointer" onclick="resetToNational()">
-          <div class="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center font-bold text-base">
-            📍
-          </div>
+          <div class="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center font-bold text-base">📍</div>
           <div>
             <h1 class="font-bold text-base leading-tight">고객 지도 CRM</h1>
             <p class="text-[11px] text-slate-400" id="currentUserBadge">접속자: -</p>
@@ -163,20 +140,16 @@
             <span>구성원 관리</span>
             <span id="pendingCountBadge" class="hidden bg-rose-600 text-white text-[10px] px-1.5 py-0.5 rounded-full">0</span>
           </button>
-          <button onclick="exportData()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs px-2.5 py-2 rounded-lg border border-slate-700 transition">
-            백업
-          </button>
+          <button onclick="exportData()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs px-2.5 py-2 rounded-lg border border-slate-700 transition">백업</button>
           <label class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs px-2.5 py-2 rounded-lg border border-slate-700 transition cursor-pointer">
             복원
             <input type="file" accept=".json" onchange="importData(event)" class="hidden" />
           </label>
-          <button onclick="handleLogout()" class="bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white text-xs px-2.5 py-2 rounded-lg border border-slate-700 transition">
-            로그아웃
-          </button>
+          <button onclick="openPwModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs px-2.5 py-2 rounded-lg border border-slate-700 transition">비밀번호</button>
+          <button onclick="handleLogout()" class="bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white text-xs px-2.5 py-2 rounded-lg border border-slate-700 transition">로그아웃</button>
         </div>
       </div>
 
-      <!-- 필터 및 요약 바 -->
       <div class="bg-slate-800/80 border-t border-slate-700/70">
         <div class="max-w-7xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div class="flex items-center gap-1.5 flex-wrap">
@@ -192,9 +165,7 @@
       </div>
     </header>
 
-    <!-- 본문: 좌측 파스텔 GeoJSON 지도 + 우측 고객 리스트 -->
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
-      <!-- 좌측 지도 패널 -->
       <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 flex flex-col">
         <div class="flex items-center justify-between mb-3 pb-2.5 border-b border-slate-100">
           <div class="flex items-center gap-1.5 text-sm font-bold text-slate-800" id="mapBreadcrumb">
@@ -216,7 +187,6 @@
         </div>
       </section>
 
-      <!-- 우측 고객 목록 패널 -->
       <section class="lg:col-span-7 flex flex-col gap-3.5">
         <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -240,7 +210,7 @@
   </div>
 
   <!-- ==========================================
-       3. 관리자 모달 (구성원 승인 및 비밀번호 변경)
+       3. 관리자 모달
        ========================================== -->
   <div id="adminModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-3 overflow-y-auto">
     <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
@@ -253,14 +223,14 @@
       </div>
 
       <div class="p-5 overflow-y-auto space-y-5 text-sm">
-        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-2">
+        <div id="orphanBox" class="hidden bg-sky-50 border border-sky-200 rounded-xl p-3.5 space-y-2">
           <div>
-            <span class="text-xs font-bold text-slate-800 block">관리자 비밀번호 변경</span>
-            <span class="text-[11px] text-slate-500">초기 비밀번호(1234) 변경 가능</span>
+            <span class="text-xs font-bold text-sky-900 block">담당자가 없는 고객 이전</span>
+            <span id="orphanDesc" class="text-[11px] text-sky-800"></span>
           </div>
-          <div class="flex items-center gap-1.5">
-            <input type="password" id="newAdminPw" placeholder="새 비밀번호" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white" />
-            <button onclick="changeAdminPassword()" class="text-xs bg-slate-800 hover:bg-slate-700 text-white font-semibold px-3 py-1.5 rounded-lg">변경</button>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <select id="orphanTarget" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white"></select>
+            <button onclick="migrateOrphans()" class="text-xs bg-sky-700 hover:bg-sky-600 text-white font-semibold px-3 py-1.5 rounded-lg">일괄 이전</button>
           </div>
         </div>
 
@@ -274,6 +244,29 @@
           <div id="approvedUsersList" class="space-y-2"></div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- 비밀번호 변경 모달 (전체 사용자) -->
+  <div id="pwModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-3">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+        <h3 class="font-bold text-base">비밀번호 변경</h3>
+        <button onclick="closePwModal()" class="text-slate-400 hover:text-white text-lg">✕</button>
+      </div>
+      <form onsubmit="handleChangePassword(event)" class="p-5 space-y-3 text-sm">
+        <input type="password" id="pwCurrent" required autocomplete="current-password" placeholder="현재 비밀번호"
+          class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        <input type="password" id="pwNew" required minlength="6" autocomplete="new-password" placeholder="새 비밀번호 (6자 이상)"
+          class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        <input type="password" id="pwNew2" required minlength="6" autocomplete="new-password" placeholder="새 비밀번호 확인"
+          class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        <div id="pwMsg" class="hidden text-xs rounded-lg p-2.5 font-medium"></div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="closePwModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold">닫기</button>
+          <button type="submit" class="px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold">변경</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -302,7 +295,7 @@
         <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/80 space-y-2.5">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">기본 정보</span>
-            <a id="detailMapLink" href="#" target="_blank" class="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg hover:bg-emerald-100 font-semibold">
+            <a id="detailMapLink" href="#" target="_blank" rel="noopener noreferrer" class="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg hover:bg-emerald-100 font-semibold">
               네이버지도 보기 ↗
             </a>
           </div>
@@ -340,25 +333,23 @@
               가입 보험 리스트
               <span id="detailPolicyCount" class="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">0건</span>
             </h4>
-            <button onclick="openPolicyForm()" class="text-xs bg-blue-600 hover:bg-blue-500 text-white font-semibold px-3 py-1.5 rounded-lg">
-              + 보험 추가
-            </button>
+            <button onclick="openPolicyForm()" class="text-xs bg-blue-600 hover:bg-blue-500 text-white font-semibold px-3 py-1.5 rounded-lg">+ 보험 추가</button>
           </div>
 
           <div id="policyAddForm" class="hidden bg-blue-50/70 border border-blue-200 rounded-xl p-3.5 mb-3 space-y-2.5">
             <div class="text-xs font-bold text-blue-900">새 보험 계약 등록</div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <input type="text" id="polInsurer" placeholder="보험사 (예: 삼성화재)" class="text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-2" />
-              <input type="text" id="polName" placeholder="상품명 (예: 재산종합보험)" class="text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-2" />
-              <input type="text" id="polNumber" placeholder="증권번호 (선택)" class="text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-2" />
-              <input type="text" id="polPremium" placeholder="보험료 (예: 월 45만원)" class="text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-2" />
+              <input type="text" id="polInsurer" maxlength="100" placeholder="보험사 (예: 삼성화재)" class="text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-2" />
+              <input type="text" id="polName" maxlength="100" placeholder="상품명 (예: 재산종합보험)" class="text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-2" />
+              <input type="text" id="polNumber" maxlength="60" placeholder="증권번호 (선택)" class="text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-2" />
+              <input type="text" id="polPremium" maxlength="60" placeholder="보험료 (예: 월 45만원)" class="text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-2" />
               <div>
                 <label class="text-[11px] text-slate-500 block mb-0.5">만기일</label>
                 <input type="date" id="polExpiry" class="w-full text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5" />
               </div>
               <div>
                 <label class="text-[11px] text-slate-500 block mb-0.5">담보 요약 / 메모</label>
-                <input type="text" id="polNote" placeholder="예: 차량 4대, 기업휴지" class="w-full text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5" />
+                <input type="text" id="polNote" maxlength="300" placeholder="예: 차량 4대, 기업휴지" class="w-full text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5" />
               </div>
             </div>
             <div class="flex justify-end gap-2 pt-1">
@@ -394,7 +385,7 @@
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1" id="custNameLabel">법인명 *</label>
-            <input type="text" id="custName" required placeholder="예: ㈜한국물류" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+            <input type="text" id="custName" required maxlength="100" placeholder="예: ㈜한국물류" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
           </div>
         </div>
 
@@ -411,34 +402,39 @@
 
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">상세 주소 *</label>
-          <input type="text" id="custAddress" required placeholder="예: 서울시 송파구 올림픽로 300" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          <input type="text" id="custAddress" required maxlength="300" placeholder="예: 서울시 송파구 올림픽로 300" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
         </div>
 
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1" id="custCeoLabel">대표자</label>
-            <input type="text" id="custCeo" placeholder="예: 홍길동" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+            <input type="text" id="custCeo" maxlength="100" placeholder="예: 홍길동" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">연락처</label>
-            <input type="text" id="custPhone" placeholder="예: 010-1234-5678" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+            <input type="text" id="custPhone" maxlength="50" placeholder="예: 010-1234-5678" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
           </div>
         </div>
 
         <div class="grid grid-cols-2 gap-3" id="corpOnlyRow">
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">사업자번호 / 업종</label>
-            <input type="text" id="custBizInfo" placeholder="예: 물류업 / 123-81-..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+            <input type="text" id="custBizInfo" maxlength="100" placeholder="예: 물류업 / 123-81-..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">임직원 수</label>
-            <input type="number" id="custEmployees" placeholder="예: 25" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+            <input type="number" id="custEmployees" min="0" max="1000000" placeholder="예: 25" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
           </div>
+        </div>
+
+        <div id="ownerRow" class="hidden">
+          <label class="block text-xs font-semibold text-slate-600 mb-1">담당자 (관리자 전용)</label>
+          <select id="custOwner" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></select>
         </div>
 
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">메모</label>
-          <textarea id="custMemo" rows="2" placeholder="특이사항, 상령일, 상담 내역 등" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"></textarea>
+          <textarea id="custMemo" rows="2" maxlength="3000" placeholder="특이사항, 상령일, 상담 내역 등" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"></textarea>
         </div>
 
         <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
@@ -450,12 +446,17 @@
   </div>
 
   <!-- ==========================================
-       6. Firebase Firestore 실시간 동기화 모듈
+       6. Firebase (Authentication + Firestore)
        ========================================== -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import {
-      getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot
+      getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
+      signOut, updatePassword, EmailAuthProvider, reauthenticateWithCredential
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore, collection, doc, setDoc, getDoc, updateDoc, deleteDoc,
+      onSnapshot, query, where, writeBatch
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -469,60 +470,126 @@
     };
 
     const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
     const db = getFirestore(app);
 
-    const DEFAULT_ADMIN = {
-      id: "admin",
-      pw: "1234",
-      name: "총괄관리자",
-      dept: "관리자",
-      role: "ADMIN",
-      status: "APPROVED",
-      createdAt: "2026-12-08"
-    };
+    // 아이디 → 내부 로그인용 이메일 (실제 메일은 발송되지 않음)
+    const EMAIL_DOMAIN = "@crm.local";
+    const toEmail = (id) => id.trim().toLowerCase() + EMAIL_DOMAIN;
 
-    let usersReady = false;
+    let signupInProgress = false;
+    let unsubProfile = null;
+    let unsubs = [];
 
-    window.dbSetUser = async (userObj) => {
-      await setDoc(doc(db, "users", userObj.id), userObj);
-    };
-    window.dbDeleteUser = async (userId) => {
-      await deleteDoc(doc(db, "users", userId));
-    };
-    window.dbSetCustomer = async (custObj) => {
-      await setDoc(doc(db, "customers", custObj.id), custObj);
-    };
-    window.dbDeleteCustomer = async (custId) => {
-      await deleteDoc(doc(db, "customers", custId));
-    };
+    function stopSync() {
+      unsubs.forEach(u => { try { u(); } catch (_) {} });
+      unsubs = [];
+    }
 
-    onSnapshot(collection(db, "users"), async (snapshot) => {
-      const list = [];
-      snapshot.forEach((d) => list.push(d.data()));
+    onAuthStateChanged(auth, (user) => {
+      if (signupInProgress) return;
+      stopSync();
+      if (unsubProfile) { unsubProfile(); unsubProfile = null; }
 
-      if (list.length === 0 && !usersReady) {
-        usersReady = true;
-        await setDoc(doc(db, "users", DEFAULT_ADMIN.id), DEFAULT_ADMIN);
+      if (!user) {
+        window.onSignedOut();
         return;
       }
-      usersReady = true;
 
-      if (!list.some(u => u.id === "admin")) {
-        list.unshift(DEFAULT_ADMIN);
+      unsubProfile = onSnapshot(
+        doc(db, "users", user.uid),
+        (snap) => window.onProfile(snap.exists() ? snap.data() : null),
+        (err) => {
+          console.error("Profile sync error:", err);
+          window.onSyncError("계정 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.");
+        }
+      );
+    });
+
+    window.fb = {
+      login: (id, pw) => signInWithEmailAndPassword(auth, toEmail(id), pw),
+
+      logout: () => signOut(auth),
+
+      signup: async (id, pw, profile) => {
+        signupInProgress = true;
+        try {
+          const email = toEmail(id);
+          let cred;
+          try {
+            cred = await createUserWithEmailAndPassword(auth, email, pw);
+          } catch (e) {
+            if (e.code === "auth/email-already-in-use") {
+              // 관리자가 프로필을 삭제한 계정의 재신청 허용 (비밀번호 일치 필요)
+              cred = await signInWithEmailAndPassword(auth, email, pw);
+              const snap = await getDoc(doc(db, "users", cred.user.uid));
+              if (snap.exists()) {
+                await signOut(auth);
+                const err = new Error("taken");
+                err.code = "app/id-taken";
+                throw err;
+              }
+            } else {
+              throw e;
+            }
+          }
+          await setDoc(doc(db, "users", cred.user.uid), {
+            uid: cred.user.uid,
+            loginId: id.trim().toLowerCase(),
+            name: profile.name,
+            dept: profile.dept,
+            role: "USER",
+            status: "PENDING",
+            createdAt: new Date().toISOString().slice(0, 10)
+          });
+          await signOut(auth);
+        } finally {
+          signupInProgress = false;
+        }
+      },
+
+      startSync: (isAdmin, uid) => {
+        stopSync();
+        const custQuery = isAdmin
+          ? collection(db, "customers")
+          : query(collection(db, "customers"), where("ownerId", "==", uid));
+
+        unsubs.push(onSnapshot(custQuery,
+          (snap) => window.setCustomersFromCloud(snap.docs.map(d => d.data())),
+          (err) => { console.error("Customers sync error:", err); window.onSyncError("고객 데이터를 불러올 권한이 없거나 연결에 실패했습니다."); }
+        ));
+
+        if (isAdmin) {
+          unsubs.push(onSnapshot(collection(db, "users"),
+            (snap) => window.setUsersFromCloud(snap.docs.map(d => d.data())),
+            (err) => console.error("Users sync error:", err)
+          ));
+        }
+      },
+
+      approveUser: (uid) => updateDoc(doc(db, "users", uid), { status: "APPROVED" }),
+      deleteUser: (uid) => deleteDoc(doc(db, "users", uid)),
+      setCustomer: (c) => setDoc(doc(db, "customers", c.id), c),
+      deleteCustomer: (id) => deleteDoc(doc(db, "customers", id)),
+
+      batchSetCustomers: async (list) => {
+        for (let i = 0; i < list.length; i += 200) {
+          const b = writeBatch(db);
+          list.slice(i, i + 200).forEach(c => b.set(doc(db, "customers", c.id), c));
+          await b.commit();
+        }
+      },
+
+      changePassword: async (currentPw, newPw) => {
+        const user = auth.currentUser;
+        if (!user || !user.email) throw new Error("not signed in");
+        const cred = EmailAuthProvider.credential(user.email, currentPw);
+        await reauthenticateWithCredential(user, cred);
+        await updatePassword(user, newPw);
       }
-      window.setUsersFromCloud(list);
-    }, (err) => {
-      console.error("Users sync error:", err);
-      alert("Firebase 회원 DB 연결을 확인해 주세요.");
-    });
+    };
 
-    onSnapshot(collection(db, "customers"), (snapshot) => {
-      const list = [];
-      snapshot.forEach((d) => list.push(d.data()));
-      window.setCustomersFromCloud(list);
-    }, (err) => {
-      console.error("Customers sync error:", err);
-    });
+    window.dispatchEvent(new Event("fb-ready"));
   </script>
 
   <!-- ==========================================
@@ -564,65 +631,128 @@
     ];
 
     const PROV_NAME_MAP = {
-      "서울특별시": "서울특별시",
-      "부산광역시": "부산광역시",
-      "대구광역시": "대구광역시",
-      "인천광역시": "인천광역시",
-      "광주광역시": "광주광역시",
-      "대전광역시": "대전광역시",
-      "울산광역시": "울산광역시",
-      "세종특별자치시": "세종특별자치시",
-      "경기도": "경기도",
       "강원도": "강원특별자치도",
-      "강원특별자치도": "강원특별자치도",
-      "충청북도": "충청북도",
-      "충청남도": "충청남도",
-      "전라북도": "전북특별자치도",
-      "전북특별자치도": "전북특별자치도",
-      "전라남도": "전라남도",
-      "경상북도": "경상북도",
-      "경상남도": "경상남도",
-      "제주특별자치도": "제주특별자치도"
+      "전라북도": "전북특별자치도"
     };
 
-    const SESSION_KEY = "korea_map_crm_session_cloud_v1";
-    let users = [];
-    let currentUser = null;
+    const GEO_BASES = [
+      "https://cdn.jsdelivr.net/gh/southkorea/southkorea-maps@master/kostat/2018/json/",
+      "https://raw.githubusercontent.com/southkorea/southkorea-maps/master/kostat/2018/json/"
+    ];
+
+    let users = [];            // 관리자: 전체 구성원 / 일반: 본인만
+    let currentUser = null;    // 로그인한 사용자 프로필
     let customers = [];
     let selectedProvince = null;
     let selectedDistrict = null;
     let typeFilter = "ALL";
     let activeDetailCustomerId = null;
     let provinceSelectInitialized = false;
+    let pendingNotice = "";
 
     let geoProvinces = null;
     let geoMunicipalities = null;
     let geoLoaded = false;
+    let geoLoading = false;
+
+    /* ---------- 공통 유틸 ---------- */
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return "";
+      return String(str)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+    function safeId(s) { return /^[A-Za-z0-9_-]{1,64}$/.test(String(s || "")) ? String(s) : ""; }
+    function safeDate(s) { return /^\d{4}-\d{2}-\d{2}$/.test(String(s || "")) ? String(s) : ""; }
+    function newId(prefix) { return prefix + "_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8); }
+
+    async function run(fn) {
+      try { await fn(); return true; }
+      catch (e) {
+        console.error(e);
+        alert("처리에 실패했습니다. 권한 또는 네트워크 상태를 확인해 주세요.");
+        return false;
+      }
+    }
+
+    function authErrorMessage(code) {
+      switch (code) {
+        case "auth/invalid-credential":
+        case "auth/wrong-password":
+        case "auth/user-not-found":
+        case "auth/invalid-email":
+          return "아이디 또는 비밀번호가 일치하지 않습니다.";
+        case "auth/too-many-requests":
+          return "시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.";
+        case "auth/network-request-failed":
+          return "네트워크 연결을 확인해 주세요.";
+        case "auth/weak-password":
+          return "비밀번호는 6자 이상이어야 합니다.";
+        case "auth/operation-not-allowed":
+          return "Firebase 콘솔에서 이메일/비밀번호 로그인이 활성화되지 않았습니다.";
+        default:
+          return "처리 중 오류가 발생했습니다. (" + (code || "unknown") + ")";
+      }
+    }
+
+    /* ---------- 지도 데이터 ---------- */
+    function getProvinceByCode(code) {
+      const map = {
+        "11": "서울특별시", "21": "부산광역시", "22": "대구광역시", "23": "인천광역시",
+        "24": "광주광역시", "25": "대전광역시", "26": "울산광역시", "29": "세종특별자치시",
+        "31": "경기도", "32": "강원특별자치도", "33": "충청북도", "34": "충청남도",
+        "35": "전북특별자치도", "36": "전라남도", "37": "경상북도", "38": "경상남도",
+        "39": "제주특별자치도"
+      };
+      return map[String(code).slice(0, 2)] || "";
+    }
+
+    // 일반구가 있는 시(수원시장안구 등)는 '수원시'로 묶고, 군위군은 대구로 보정
+    function normalizeMunicipality(name, code) {
+      let provName = getProvinceByCode(code);
+      let group = name;
+      if (name === "군위군") {
+        provName = "대구광역시";
+      } else {
+        const m = name.match(/^(.+?시)(.+구)$/);
+        if (m) group = m[1];
+      }
+      return { provName, group };
+    }
+
+    async function fetchGeo(file) {
+      let lastErr = null;
+      for (const base of GEO_BASES) {
+        try {
+          const res = await fetch(base + file);
+          if (res.ok) return await res.json();
+          lastErr = new Error("HTTP " + res.status);
+        } catch (e) { lastErr = e; }
+      }
+      throw lastErr || new Error("GeoJSON fetch failed");
+    }
 
     async function loadGeoBoundaries() {
-      if (geoLoaded) return;
+      if (geoLoaded || geoLoading) return;
+      geoLoading = true;
       const noticeEl = document.getElementById("mapStatusNotice");
       try {
-        const [provRes, muniRes] = await Promise.all([
-          fetch("https://raw.githubusercontent.com/southkorea/southkorea-maps/master/kostat/2018/json/skorea-provinces-2018-geo.json"),
-          fetch("https://raw.githubusercontent.com/southkorea/southkorea-maps/master/kostat/2018/json/skorea-municipalities-2018-geo.json")
+        const [provData, muniData] = await Promise.all([
+          fetchGeo("skorea-provinces-2018-geo.json"),
+          fetchGeo("skorea-municipalities-2018-geo.json")
         ]);
-        if (!provRes.ok || !muniRes.ok) throw new Error("GeoJSON fetch failed");
-
-        const provData = await provRes.json();
-        const muniData = await muniRes.json();
 
         geoProvinces = provData.features.map(f => {
-          const rawName = f.properties?.name || f.properties?.CTP_KOR_NM || "";
+          const rawName = f.properties?.name || "";
           const normName = PROV_NAME_MAP[rawName] || rawName;
           return { ...f, properties: { ...f.properties, normName } };
         });
 
         geoMunicipalities = muniData.features.map(f => {
-          const code = String(f.properties?.code || f.properties?.SIG_CD || "");
-          const name = f.properties?.name || f.properties?.SIG_KOR_NM || "";
-          const provByCode = getProvinceByCode(code);
-          return { ...f, properties: { ...f.properties, name, provName: provByCode } };
+          const code = String(f.properties?.code || "");
+          const name = f.properties?.name || "";
+          const { provName, group } = normalizeMunicipality(name, code);
+          return { ...f, properties: { ...f.properties, name, group, provName } };
         });
 
         geoLoaded = true;
@@ -631,79 +761,83 @@
         renderMap();
       } catch (err) {
         console.error(err);
-        if (noticeEl) {
-          noticeEl.textContent = "행정구역 경계 데이터를 불러오지 못했습니다. 네트워크를 확인해 주세요.";
-        }
+        if (noticeEl) noticeEl.textContent = "행정구역 경계 데이터를 불러오지 못했습니다. 네트워크를 확인해 주세요.";
+      } finally {
+        geoLoading = false;
       }
     }
 
-    function getProvinceByCode(code) {
-      const prefix = code.slice(0, 2);
-      const map = {
-        "11": "서울특별시",
-        "21": "부산광역시",
-        "22": "대구광역시",
-        "23": "인천광역시",
-        "24": "광주광역시",
-        "25": "대전광역시",
-        "26": "울산광역시",
-        "29": "세종특별자치시",
-        "31": "경기도",
-        "32": "강원특별자치도",
-        "33": "충청북도",
-        "34": "충청남도",
-        "35": "전북특별자치도",
-        "36": "전라남도",
-        "37": "경상북도",
-        "38": "경상남도",
-        "39": "제주특별자치도"
-      };
-      return map[prefix] || "";
-    }
-
-    window.setUsersFromCloud = function(list) {
-      users = list;
-      const savedSession = localStorage.getItem(SESSION_KEY);
-
-      if (currentUser) {
-        const updatedSelf = users.find(u => u.id === currentUser.id);
-        if (!updatedSelf || updatedSelf.status !== "APPROVED") {
-          handleLogout();
-          return;
-        }
-        currentUser = updatedSelf;
-        if (currentUser.role === "ADMIN") {
-          updatePendingBadge();
-          updateAdminOwnerFilter();
-          if (!document.getElementById("adminModal").classList.contains("hidden")) {
-            renderAdminUserLists();
-          }
-        }
-      } else if (savedSession) {
-        const found = users.find(u => u.id === savedSession && u.status === "APPROVED");
-        if (found) {
-          currentUser = found;
-          enterApp();
-        }
+    /* ---------- 인증 콜백 (Firebase 모듈에서 호출) ---------- */
+    window.onSignedOut = function () {
+      currentUser = null;
+      users = [];
+      customers = [];
+      activeDetailCustomerId = null;
+      selectedProvince = null;
+      selectedDistrict = null;
+      ["detailModal", "customerFormModal", "adminModal", "pwModal"].forEach(id =>
+        document.getElementById(id).classList.add("hidden"));
+      document.getElementById("bootScreen").classList.add("hidden");
+      document.getElementById("appScreen").classList.add("hidden");
+      document.getElementById("authScreen").classList.remove("hidden");
+      document.getElementById("loginForm").reset();
+      switchAuthTab("login", true);
+      if (pendingNotice) {
+        const errEl = document.getElementById("loginErrorMsg");
+        errEl.textContent = pendingNotice;
+        errEl.classList.remove("hidden");
+        pendingNotice = "";
       }
     };
 
-    window.setCustomersFromCloud = function(list) {
+    window.onProfile = function (profile) {
+      if (!profile) {
+        pendingNotice = "승인되지 않았거나 삭제된 계정입니다. 관리자에게 문의해 주세요.";
+        window.fb.logout();
+        return;
+      }
+      if (profile.status !== "APPROVED") {
+        pendingNotice = "아직 관리자 승인 대기 중인 계정입니다.";
+        window.fb.logout();
+        return;
+      }
+      const prev = currentUser;
+      currentUser = profile;
+      if (!prev || prev.role !== profile.role) {
+        enterApp();
+      } else {
+        updateUserBadge();
+        if (profile.role !== "ADMIN") users = [currentUser];
+      }
+    };
+
+    window.onSyncError = function (msg) {
+      pendingNotice = msg;
+      window.fb.logout();
+    };
+
+    window.setUsersFromCloud = function (list) {
+      if (!currentUser || currentUser.role !== "ADMIN") return;
+      users = (list || []).filter(u => u && u.uid);
+      updatePendingBadge();
+      updateAdminOwnerFilter();
+      renderAll();
+      if (!document.getElementById("adminModal").classList.contains("hidden")) renderAdminUserLists();
+    };
+
+    window.setCustomersFromCloud = function (list) {
       customers = Array.isArray(list) ? list : [];
-      if (currentUser) {
-        renderAll();
-        if (activeDetailCustomerId) {
-          const stillExists = customers.some(c => c.id === activeDetailCustomerId);
-          if (stillExists) {
-            renderDetailModal();
-          } else {
-            closeDetailModal();
-          }
-        }
+      if (!currentUser) return;
+      renderAll();
+      if (!document.getElementById("adminModal").classList.contains("hidden")) renderAdminUserLists();
+      if (activeDetailCustomerId) {
+        if (customers.some(c => c.id === activeDetailCustomerId)) renderDetailModal();
+        else closeDetailModal();
       }
     };
 
-    function switchAuthTab(tab) {
+    /* ---------- 로그인 / 회원가입 ---------- */
+    function switchAuthTab(tab, keepMessage) {
       const isLogin = tab === "login";
       document.getElementById("tabLoginBtn").className = isLogin
         ? "py-3 text-blue-600 border-b-2 border-blue-600 bg-white"
@@ -713,126 +847,152 @@
         : "py-3 text-slate-500 hover:text-slate-800 bg-slate-50";
       document.getElementById("loginForm").classList.toggle("hidden", !isLogin);
       document.getElementById("signupForm").classList.toggle("hidden", isLogin);
-      document.getElementById("loginErrorMsg").classList.add("hidden");
-      document.getElementById("signupFeedbackMsg").classList.add("hidden");
+      if (!keepMessage) {
+        document.getElementById("loginErrorMsg").classList.add("hidden");
+        document.getElementById("signupFeedbackMsg").classList.add("hidden");
+      }
     }
 
-    function handleLogin(e) {
+    async function handleLogin(e) {
       e.preventDefault();
       const id = document.getElementById("loginId").value.trim();
       const pw = document.getElementById("loginPw").value;
       const errEl = document.getElementById("loginErrorMsg");
-
-      const found = users.find(u => u.id === id);
-      if (!found || found.pw !== pw) {
-        errEl.textContent = "아이디 또는 비밀번호가 일치하지 않습니다.";
-        errEl.classList.remove("hidden");
-        return;
-      }
-      if (found.status !== "APPROVED") {
-        errEl.textContent = "아직 관리자 승인 대기 중인 계정입니다.";
-        errEl.classList.remove("hidden");
-        return;
-      }
-
+      const btn = document.getElementById("loginSubmitBtn");
       errEl.classList.add("hidden");
-      currentUser = found;
-      localStorage.setItem(SESSION_KEY, found.id);
-      enterApp();
+      btn.disabled = true;
+      try {
+        await window.fb.login(id, pw);
+        // 이후 흐름은 onProfile 콜백에서 처리
+      } catch (err) {
+        errEl.textContent = authErrorMessage(err.code);
+        errEl.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+      }
     }
 
     async function handleSignup(e) {
       e.preventDefault();
       const name = document.getElementById("signupName").value.trim();
       const dept = document.getElementById("signupDept").value.trim();
-      const id = document.getElementById("signupId").value.trim();
+      const id = document.getElementById("signupId").value.trim().toLowerCase();
       const pw = document.getElementById("signupPw").value;
       const fbEl = document.getElementById("signupFeedbackMsg");
-
-      if (!/^[a-zA-Z0-9_-]{3,20}$/.test(id)) {
+      const btn = document.getElementById("signupSubmitBtn");
+      const showErr = (msg) => {
         fbEl.className = "text-xs rounded-lg p-2.5 font-medium text-rose-600 bg-rose-50 border border-rose-200";
-        fbEl.textContent = "아이디는 영문·숫자·_- 조합 3~20자로 입력해 주세요.";
+        fbEl.textContent = msg;
         fbEl.classList.remove("hidden");
-        return;
-      }
-      if (users.some(u => u.id === id)) {
-        fbEl.className = "text-xs rounded-lg p-2.5 font-medium text-rose-600 bg-rose-50 border border-rose-200";
-        fbEl.textContent = "이미 사용 중인 아이디입니다.";
+      };
+
+      if (!/^[a-z0-9_-]{3,20}$/.test(id)) { showErr("아이디는 영문 소문자·숫자·_- 조합 3~20자로 입력해 주세요."); return; }
+      if (pw.length < 6) { showErr("비밀번호는 6자 이상 입력해 주세요."); return; }
+
+      btn.disabled = true;
+      try {
+        await window.fb.signup(id, pw, { name: name.slice(0, 40), dept: (dept || "일반").slice(0, 60) });
+        document.getElementById("signupForm").reset();
+        fbEl.className = "text-xs rounded-lg p-2.5 font-medium text-emerald-700 bg-emerald-50 border border-emerald-200";
+        fbEl.textContent = "가입 신청이 완료되었습니다. 관리자 승인 후 로그인해 주세요.";
         fbEl.classList.remove("hidden");
-        return;
+      } catch (err) {
+        if (err.code === "app/id-taken" || err.code === "auth/invalid-credential" || err.code === "auth/wrong-password") {
+          showErr("이미 사용 중인 아이디입니다.");
+        } else {
+          showErr(authErrorMessage(err.code));
+        }
+      } finally {
+        btn.disabled = false;
       }
-
-      await window.dbSetUser({
-        id,
-        pw,
-        name,
-        dept: dept || "일반",
-        role: "USER",
-        status: "PENDING",
-        createdAt: new Date().toISOString().slice(0, 10)
-      });
-
-      document.getElementById("signupForm").reset();
-      fbEl.className = "text-xs rounded-lg p-2.5 font-medium text-emerald-700 bg-emerald-50 border border-emerald-200";
-      fbEl.textContent = "가입 신청이 완료되었습니다. 관리자 승인 후 로그인해 주세요.";
-      fbEl.classList.remove("hidden");
     }
 
     function handleLogout() {
-      currentUser = null;
-      activeDetailCustomerId = null;
-      selectedProvince = null;
-      selectedDistrict = null;
-      localStorage.removeItem(SESSION_KEY);
-      document.getElementById("appScreen").classList.add("hidden");
-      document.getElementById("authScreen").classList.remove("hidden");
-      document.getElementById("loginForm").reset();
+      window.fb.logout();
     }
 
-    function enterApp() {
-      document.getElementById("authScreen").classList.add("hidden");
-      document.getElementById("appScreen").classList.remove("hidden");
-
+    function updateUserBadge() {
+      if (!currentUser) return;
       const roleLabel = currentUser.role === "ADMIN" ? "관리자" : "구성원";
       document.getElementById("currentUserBadge").textContent =
         `${currentUser.name} (${roleLabel}${currentUser.dept ? " · " + currentUser.dept : ""})`;
+    }
 
+    function enterApp() {
+      document.getElementById("bootScreen").classList.add("hidden");
+      document.getElementById("authScreen").classList.add("hidden");
+      document.getElementById("appScreen").classList.remove("hidden");
+
+      updateUserBadge();
       const isAdmin = currentUser.role === "ADMIN";
       document.getElementById("adminManageBtn").classList.toggle("hidden", !isAdmin);
       document.getElementById("adminManageBtn").classList.toggle("flex", isAdmin);
       document.getElementById("adminOwnerFilter").classList.toggle("hidden", !isAdmin);
+      document.getElementById("adminOwnerFilter").value = "ALL";
 
-      if (isAdmin) {
-        updatePendingBadge();
-        updateAdminOwnerFilter();
-      } else {
-        document.getElementById("adminOwnerFilter").value = "ALL";
-      }
+      users = isAdmin ? users : [currentUser];
+      if (isAdmin) { updatePendingBadge(); updateAdminOwnerFilter(); }
 
       initFormProvinceOptions();
       loadGeoBoundaries();
+      window.fb.startSync(isAdmin, currentUser.uid);
       renderAll();
     }
+
+    /* ---------- 비밀번호 변경 ---------- */
+    function openPwModal() {
+      document.getElementById("pwCurrent").value = "";
+      document.getElementById("pwNew").value = "";
+      document.getElementById("pwNew2").value = "";
+      document.getElementById("pwMsg").classList.add("hidden");
+      document.getElementById("pwModal").classList.remove("hidden");
+    }
+    function closePwModal() { document.getElementById("pwModal").classList.add("hidden"); }
+
+    async function handleChangePassword(e) {
+      e.preventDefault();
+      const cur = document.getElementById("pwCurrent").value;
+      const nw = document.getElementById("pwNew").value;
+      const nw2 = document.getElementById("pwNew2").value;
+      const msgEl = document.getElementById("pwMsg");
+      const show = (ok, msg) => {
+        msgEl.className = "text-xs rounded-lg p-2.5 font-medium " +
+          (ok ? "text-emerald-700 bg-emerald-50 border border-emerald-200" : "text-rose-600 bg-rose-50 border border-rose-200");
+        msgEl.textContent = msg;
+        msgEl.classList.remove("hidden");
+      };
+      if (nw.length < 6) return show(false, "새 비밀번호는 6자 이상이어야 합니다.");
+      if (nw !== nw2) return show(false, "새 비밀번호 확인이 일치하지 않습니다.");
+      if (nw === cur) return show(false, "현재 비밀번호와 다른 비밀번호를 입력해 주세요.");
+      try {
+        await window.fb.changePassword(cur, nw);
+        document.getElementById("pwCurrent").value = "";
+        document.getElementById("pwNew").value = "";
+        document.getElementById("pwNew2").value = "";
+        show(true, "비밀번호가 변경되었습니다.");
+      } catch (err) {
+        show(false, authErrorMessage(err.code));
+      }
+    }
+
+    /* ---------- 관리자 기능 ---------- */
+    function approvedUsers() { return users.filter(u => u.status === "APPROVED"); }
 
     function updatePendingBadge() {
       const pendingCnt = users.filter(u => u.status === "PENDING").length;
       const badge = document.getElementById("pendingCountBadge");
-      if (pendingCnt > 0) {
-        badge.textContent = pendingCnt;
-        badge.classList.remove("hidden");
-      } else {
-        badge.classList.add("hidden");
-      }
+      if (pendingCnt > 0) { badge.textContent = pendingCnt; badge.classList.remove("hidden"); }
+      else badge.classList.add("hidden");
     }
 
     function updateAdminOwnerFilter() {
       const sel = document.getElementById("adminOwnerFilter");
       const prev = sel.value;
       sel.innerHTML = `<option value="ALL">전체 구성원</option>`;
-      users.filter(u => u.status === "APPROVED").forEach(u => {
+      approvedUsers().forEach(u => {
         const opt = document.createElement("option");
-        opt.value = u.id;
-        opt.textContent = `${u.name} (${u.id})`;
+        opt.value = u.uid;
+        opt.textContent = `${u.name} (${u.loginId || ""})`;
         sel.appendChild(opt);
       });
       if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
@@ -843,86 +1003,100 @@
       renderAdminUserLists();
       document.getElementById("adminModal").classList.remove("hidden");
     }
+    function closeAdminModal() { document.getElementById("adminModal").classList.add("hidden"); }
 
-    function closeAdminModal() {
-      document.getElementById("adminModal").classList.add("hidden");
-      document.getElementById("newAdminPw").value = "";
+    function getOrphanCustomers() {
+      const uids = new Set(approvedUsers().map(u => u.uid));
+      return customers.filter(c => !uids.has(c.ownerId));
     }
 
     function renderAdminUserLists() {
       const pending = users.filter(u => u.status === "PENDING");
-      const approved = users.filter(u => u.status === "APPROVED");
+      const approved = approvedUsers();
+
+      // 담당자 없는 고객(기존 데이터 이전용)
+      const orphans = getOrphanCustomers();
+      const orphanBox = document.getElementById("orphanBox");
+      if (orphans.length > 0) {
+        orphanBox.classList.remove("hidden");
+        document.getElementById("orphanDesc").textContent =
+          `현재 승인된 구성원 중 담당자가 없는 고객이 ${orphans.length}건 있습니다. 선택한 구성원에게 이전할 수 있습니다.`;
+        const sel = document.getElementById("orphanTarget");
+        const prev = sel.value;
+        sel.innerHTML = approved.map(u => `<option value="${escapeHtml(u.uid)}">${escapeHtml(u.name)} (${escapeHtml(u.loginId || "")})</option>`).join("");
+        if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+        else sel.value = currentUser.uid;
+      } else {
+        orphanBox.classList.add("hidden");
+      }
 
       document.getElementById("pendingUsersList").innerHTML = pending.length === 0
         ? `<div class="text-xs text-slate-400 bg-slate-50 border border-slate-200 rounded-xl p-3 text-center">대기 중인 신청이 없습니다.</div>`
         : pending.map(u => `
           <div class="flex flex-wrap items-center justify-between gap-2 bg-amber-50/70 border border-amber-200 rounded-xl p-3">
             <div>
-              <div class="font-bold text-slate-900">${escapeHtml(u.name)} <span class="text-xs font-normal text-slate-500">(@${escapeHtml(u.id)})</span></div>
-              <div class="text-xs text-slate-500">${escapeHtml(u.dept || "-")} · 신청일 ${u.createdAt || "-"}</div>
+              <div class="font-bold text-slate-900">${escapeHtml(u.name)} <span class="text-xs font-normal text-slate-500">(@${escapeHtml(u.loginId)})</span></div>
+              <div class="text-xs text-slate-500">${escapeHtml(u.dept || "-")} · 신청일 ${escapeHtml(u.createdAt || "-")}</div>
             </div>
             <div class="flex items-center gap-1.5">
-              <button onclick="approveUser('${u.id}')" class="text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-3 py-1.5 rounded-lg">승인</button>
-              <button onclick="rejectUser('${u.id}')" class="text-xs bg-rose-600 hover:bg-rose-500 text-white font-semibold px-3 py-1.5 rounded-lg">거절</button>
+              <button onclick="approveUser('${safeId(u.uid)}')" class="text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-3 py-1.5 rounded-lg">승인</button>
+              <button onclick="rejectUser('${safeId(u.uid)}')" class="text-xs bg-rose-600 hover:bg-rose-500 text-white font-semibold px-3 py-1.5 rounded-lg">거절</button>
             </div>
           </div>
         `).join("");
 
       document.getElementById("approvedUsersList").innerHTML = approved.map(u => {
-        const isSelf = u.id === currentUser.id;
+        const isSelf = u.uid === currentUser.uid;
         return `
           <div class="flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl p-3">
             <div>
               <div class="font-bold text-slate-900 flex items-center gap-1.5">
                 ${escapeHtml(u.name)}
-                <span class="text-xs font-normal text-slate-500">(@${escapeHtml(u.id)})</span>
+                <span class="text-xs font-normal text-slate-500">(@${escapeHtml(u.loginId)})</span>
                 ${u.role === "ADMIN" ? `<span class="text-[10px] bg-slate-900 text-white px-2 py-0.5 rounded">관리자</span>` : `<span class="text-[10px] bg-blue-100 text-blue-700 px-2 py-0.5 rounded">구성원</span>`}
               </div>
               <div class="text-xs text-slate-500">${escapeHtml(u.dept || "-")}</div>
             </div>
-            ${!isSelf ? `
-              <button onclick="removeMember('${u.id}')" class="text-xs text-rose-600 hover:bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-lg">삭제</button>
-            ` : `<span class="text-[11px] text-slate-400">현재 로그인</span>`}
+            ${!isSelf
+              ? `<button onclick="removeMember('${safeId(u.uid)}')" class="text-xs text-rose-600 hover:bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-lg">삭제</button>`
+              : `<span class="text-[11px] text-slate-400">현재 로그인</span>`}
           </div>
         `;
       }).join("");
     }
 
-    async function approveUser(userId) {
-      const target = users.find(u => u.id === userId);
-      if (!target) return;
-      await window.dbSetUser({ ...target, status: "APPROVED" });
+    async function approveUser(uid) {
+      if (!uid) return;
+      await run(() => window.fb.approveUser(uid));
+    }
+    async function rejectUser(uid) {
+      if (!uid || !confirm("해당 가입 신청을 거절(삭제)하시겠습니까?")) return;
+      await run(() => window.fb.deleteUser(uid));
+    }
+    async function removeMember(uid) {
+      if (!uid || uid === currentUser.uid) return;
+      if (!confirm("구성원 계정을 삭제하시겠습니까?\n삭제하면 더 이상 로그인할 수 없으며, 해당 구성원의 고객 데이터는 '담당자 없음' 상태가 됩니다.")) return;
+      await run(() => window.fb.deleteUser(uid));
     }
 
-    async function rejectUser(userId) {
-      if (!confirm("해당 가입 신청을 삭제하시겠습니까?")) return;
-      await window.dbDeleteUser(userId);
+    async function migrateOrphans() {
+      const target = document.getElementById("orphanTarget").value;
+      const orphans = getOrphanCustomers();
+      if (!target || orphans.length === 0) return;
+      const t = users.find(u => u.uid === target);
+      if (!confirm(`${orphans.length}건의 고객을 "${t ? t.name : target}" 님에게 이전하시겠습니까?`)) return;
+      const ok = await run(() => window.fb.batchSetCustomers(orphans.map(c => ({ ...c, ownerId: target }))));
+      if (ok) alert("이전이 완료되었습니다.");
     }
 
-    async function removeMember(userId) {
-      if (!confirm("구성원 계정을 삭제하시겠습니까?")) return;
-      await window.dbDeleteUser(userId);
-    }
-
-    async function changeAdminPassword() {
-      const pwInput = document.getElementById("newAdminPw");
-      const newPw = pwInput.value.trim();
-      if (newPw.length < 4) {
-        alert("비밀번호는 4자 이상 입력해 주세요.");
-        return;
-      }
-      await window.dbSetUser({ ...currentUser, pw: newPw });
-      pwInput.value = "";
-      alert("관리자 비밀번호가 변경되었습니다.");
-    }
-
+    /* ---------- 필터 / 목록 ---------- */
     function getAccessibleCustomers() {
       if (!currentUser) return [];
       if (currentUser.role === "ADMIN") {
         const ownerVal = document.getElementById("adminOwnerFilter").value;
         return ownerVal === "ALL" ? customers : customers.filter(c => c.ownerId === ownerVal);
       }
-      return customers.filter(c => c.ownerId === currentUser.id);
+      return customers.filter(c => c.ownerId === currentUser.uid);
     }
 
     function getFilteredCustomers(ignoreRegion = false) {
@@ -955,28 +1129,10 @@
       renderAll();
     }
 
-    function clearSearch() {
-      document.getElementById("globalSearch").value = "";
-      renderAll();
-    }
-
-    function selectProvince(prov) {
-      selectedProvince = prov;
-      selectedDistrict = null;
-      renderAll();
-    }
-
-    function toggleDistrict(dist) {
-      selectedDistrict = selectedDistrict === dist ? null : dist;
-      renderAll();
-    }
-
-    function resetToNational() {
-      selectedProvince = null;
-      selectedDistrict = null;
-      renderAll();
-    }
-
+    function clearSearch() { document.getElementById("globalSearch").value = ""; renderAll(); }
+    function selectProvince(prov) { selectedProvince = prov; selectedDistrict = null; renderAll(); }
+    function toggleDistrict(dist) { selectedDistrict = (dist === null || selectedDistrict === dist) ? null : dist; renderAll(); }
+    function resetToNational() { selectedProvince = null; selectedDistrict = null; renderAll(); }
     function goBackLevel() {
       if (selectedDistrict) selectedDistrict = null;
       else if (selectedProvince) selectedProvince = null;
@@ -984,6 +1140,7 @@
     }
 
     function renderAll() {
+      if (!currentUser) return;
       renderSummary();
       renderMap();
       renderListHeader();
@@ -995,7 +1152,6 @@
       const corpCnt = base.filter(c => c.type === "CORP").length;
       const indivCnt = base.filter(c => c.type === "INDIV").length;
       const polCnt = base.reduce((acc, c) => acc + (c.policies?.length || 0), 0);
-
       document.getElementById("summaryStats").innerHTML = `
         <span>전체 <strong class="text-white">${base.length}</strong></span>
         <span>법인 <strong class="text-blue-300">${corpCnt}</strong></span>
@@ -1006,21 +1162,15 @@
 
     function getPastelColor(key) {
       let hash = 0;
-      for (let i = 0; i < key.length; i++) {
-        hash = key.charCodeAt(i) + ((hash << 5) - hash);
-      }
+      for (let i = 0; i < key.length; i++) hash = key.charCodeAt(i) + ((hash << 5) - hash);
       return PASTEL_PALETTE[Math.abs(hash) % PASTEL_PALETTE.length];
     }
 
     function shortProvinceName(fullName) {
-      return fullName
-        .replace("특별자치도", "")
-        .replace("특별자치시", "")
-        .replace("광역시", "")
-        .replace("특별시", "")
-        .replace("도", "");
+      return fullName.replace("특별자치도", "").replace("특별자치시", "").replace("광역시", "").replace("특별시", "").replace("도", "");
     }
 
+    /* ---------- 지도 렌더링 ---------- */
     function renderMap() {
       const bcEl = document.getElementById("mapBreadcrumb");
       const backBtn = document.getElementById("backBtn");
@@ -1034,8 +1184,8 @@
         bcEl.innerHTML = `
           <button onclick="resetToNational()" class="text-blue-600 hover:underline">전국</button>
           <span class="text-slate-400">/</span>
-          <button onclick="toggleDistrict(null)" class="${selectedDistrict ? "text-blue-600 hover:underline" : "text-slate-800"}">${selectedProvince}</button>
-          ${selectedDistrict ? `<span class="text-slate-400">/</span><span class="text-slate-800">${selectedDistrict}</span>` : ""}
+          <button onclick="toggleDistrict(null)" class="${selectedDistrict ? "text-blue-600 hover:underline" : "text-slate-800"}">${escapeHtml(selectedProvince)}</button>
+          ${selectedDistrict ? `<span class="text-slate-400">/</span><span class="text-slate-800">${escapeHtml(selectedDistrict)}</span>` : ""}
         `;
         backBtn.classList.remove("hidden");
         subEl.textContent = "구·군 클릭 시 목록 필터링 (재클릭 시 해제)";
@@ -1052,9 +1202,7 @@
 
       if (!selectedProvince) {
         const counts = {};
-        baseList.forEach(c => {
-          counts[c.province] = (counts[c.province] || 0) + 1;
-        });
+        baseList.forEach(c => { counts[c.province] = (counts[c.province] || 0) + 1; });
 
         const fc = { type: "FeatureCollection", features: geoProvinces };
         const projection = d3.geoMercator().fitExtent([[18, 18], [width - 18, height - 18]], fc);
@@ -1073,43 +1221,28 @@
           if (!Number.isFinite(cx) || !Number.isFinite(cy)) return;
           const provName = f.properties.normName;
           const cnt = counts[provName] || 0;
-          const labelGroup = svgEl.append("g")
-            .attr("class", "map-label-group")
-            .attr("transform", `translate(${cx}, ${cy})`);
+          const g = svgEl.append("g").attr("class", "map-label-group").attr("transform", `translate(${cx}, ${cy})`);
 
-          labelGroup.append("text")
-            .attr("text-anchor", "middle")
-            .attr("y", -3)
-            .attr("class", "map-region-title")
-            .text(shortProvinceName(provName));
-
-          labelGroup.append("rect")
-            .attr("x", -13)
-            .attr("y", 2)
-            .attr("width", 26)
-            .attr("height", 14)
-            .attr("rx", 7)
+          g.append("text").attr("text-anchor", "middle").attr("y", -3).attr("class", "map-region-title").text(shortProvinceName(provName));
+          g.append("rect").attr("x", -13).attr("y", 2).attr("width", 26).attr("height", 14).attr("rx", 7)
             .attr("fill", cnt > 0 ? "#2563eb" : "#f1f5f9")
-            .attr("stroke", cnt > 0 ? "#1d4ed8" : "#cbd5e1")
-            .attr("stroke-width", 0.8);
-
-          labelGroup.append("text")
-            .attr("text-anchor", "middle")
-            .attr("y", 12)
-            .attr("class", "map-count-pill")
-            .attr("fill", cnt > 0 ? "#ffffff" : "#64748b")
-            .text(cnt);
+            .attr("stroke", cnt > 0 ? "#1d4ed8" : "#cbd5e1").attr("stroke-width", 0.8);
+          g.append("text").attr("text-anchor", "middle").attr("y", 12).attr("class", "map-count-pill")
+            .attr("fill", cnt > 0 ? "#ffffff" : "#64748b").text(cnt);
         });
       } else {
-        const provFeatures = geoMunicipalities.filter(f => f.properties.provName === selectedProvince);
-        const targetFeatures = provFeatures.length > 0 ? provFeatures : geoProvinces.filter(f => f.properties.normName === selectedProvince);
+        let targetFeatures = geoMunicipalities.filter(f => f.properties.provName === selectedProvince);
+        if (targetFeatures.length === 0) {
+          const fallbackGroup = (KOREA_REGIONS[selectedProvince] || [])[0] || selectedProvince;
+          targetFeatures = geoProvinces
+            .filter(f => f.properties.normName === selectedProvince)
+            .map(f => ({ ...f, properties: { ...f.properties, group: fallbackGroup } }));
+        }
 
         const distCounts = {};
-        baseList
-          .filter(c => c.province === selectedProvince)
-          .forEach(c => {
-            distCounts[c.district] = (distCounts[c.district] || 0) + 1;
-          });
+        baseList.filter(c => c.province === selectedProvince).forEach(c => {
+          distCounts[c.district] = (distCounts[c.district] || 0) + 1;
+        });
 
         const fc = { type: "FeatureCollection", features: targetFeatures };
         const projection = d3.geoMercator().fitExtent([[24, 24], [width - 24, height - 24]], fc);
@@ -1119,47 +1252,32 @@
           .data(targetFeatures)
           .join("path")
           .attr("d", pathGen)
-          .attr("fill", d => getPastelColor(d.properties.name || selectedProvince))
-          .attr("class", d => `pastel-region ${selectedDistrict === d.properties.name ? "is-selected" : ""}`)
-          .on("click", (_, d) => {
-            if (d.properties.name) toggleDistrict(d.properties.name);
+          .attr("fill", d => getPastelColor(d.properties.group || selectedProvince))
+          .attr("class", d => `pastel-region ${selectedDistrict === d.properties.group ? "is-selected" : ""}`)
+          .on("click", (_, d) => { if (d.properties.group) toggleDistrict(d.properties.group); });
+
+        // 같은 시(일반구 묶음)는 라벨을 하나만, 면적 가중 중심에 표시
+        const groups = d3.group(targetFeatures, f => f.properties.group);
+        const labelFont = groups.size > 18 ? "9px" : "10px";
+        groups.forEach((feats, gname) => {
+          let sx = 0, sy = 0, sa = 0;
+          feats.forEach(f => {
+            const [x, y] = pathGen.centroid(f);
+            const a = pathGen.area(f);
+            if (Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(a)) { sx += x * a; sy += y * a; sa += a; }
           });
+          if (!sa) return;
+          const cx = sx / sa, cy = sy / sa;
+          const cnt = distCounts[gname] || 0;
+          const isSel = selectedDistrict === gname;
 
-        targetFeatures.forEach(f => {
-          const [cx, cy] = pathGen.centroid(f);
-          if (!Number.isFinite(cx) || !Number.isFinite(cy)) return;
-          const distName = f.properties.name || selectedProvince;
-          const cnt = distCounts[distName] || 0;
-          const isSel = selectedDistrict === distName;
-
-          const labelGroup = svgEl.append("g")
-            .attr("class", "map-label-group")
-            .attr("transform", `translate(${cx}, ${cy})`);
-
-          labelGroup.append("text")
-            .attr("text-anchor", "middle")
-            .attr("y", -3)
-            .style("font-size", targetFeatures.length > 18 ? "9px" : "10px")
-            .attr("class", "map-region-title")
-            .text(distName);
-
-          labelGroup.append("rect")
-            .attr("x", -11)
-            .attr("y", 2)
-            .attr("width", 22)
-            .attr("height", 13)
-            .attr("rx", 6.5)
+          const g = svgEl.append("g").attr("class", "map-label-group").attr("transform", `translate(${cx}, ${cy})`);
+          g.append("text").attr("text-anchor", "middle").attr("y", -3).style("font-size", labelFont).attr("class", "map-region-title").text(gname);
+          g.append("rect").attr("x", -11).attr("y", 2).attr("width", 22).attr("height", 13).attr("rx", 6.5)
             .attr("fill", isSel ? "#1d4ed8" : (cnt > 0 ? "#2563eb" : "#f1f5f9"))
-            .attr("stroke", isSel ? "#1e3a8a" : (cnt > 0 ? "#1d4ed8" : "#cbd5e1"))
-            .attr("stroke-width", 0.8);
-
-          labelGroup.append("text")
-            .attr("text-anchor", "middle")
-            .attr("y", 11.5)
-            .style("font-size", "9px")
-            .attr("class", "map-count-pill")
-            .attr("fill", isSel || cnt > 0 ? "#ffffff" : "#64748b")
-            .text(cnt);
+            .attr("stroke", isSel ? "#1e3a8a" : (cnt > 0 ? "#1d4ed8" : "#cbd5e1")).attr("stroke-width", 0.8);
+          g.append("text").attr("text-anchor", "middle").attr("y", 11.5).style("font-size", "9px").attr("class", "map-count-pill")
+            .attr("fill", isSel || cnt > 0 ? "#ffffff" : "#64748b").text(cnt);
         });
       }
     }
@@ -1176,7 +1294,6 @@
         title = `${selectedProvince} 전체`;
         sub = `${selectedProvince} 관내 고객 목록`;
       }
-
       const q = document.getElementById("globalSearch").value.trim();
       if (q) sub += ` · 검색어 "${q}"`;
 
@@ -1187,25 +1304,27 @@
 
     function getSoonestExpiry(cust) {
       if (!cust.policies || cust.policies.length === 0) return "9999-12-31";
-      const valid = cust.policies.map(p => p.expiry).filter(Boolean).sort();
+      const valid = cust.policies.map(p => safeDate(p.expiry)).filter(Boolean).sort();
       return valid[0] || "9999-12-31";
     }
 
     function getExpiryBadge(expiryStr) {
-      if (!expiryStr) return "";
+      const safe = safeDate(expiryStr);
+      if (!safe) return "";
       const today = new Date();
       today.setHours(0, 0, 0, 0);
-      const exp = new Date(expiryStr + "T00:00:00");
+      const exp = new Date(safe + "T00:00:00");
       if (isNaN(exp.getTime())) return "";
       const diffDays = Math.ceil((exp - today) / (1000 * 60 * 60 * 24));
 
-      if (diffDays < 0) {
-        return `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-600">만기경과(${expiryStr})</span>`;
-      }
-      if (diffDays <= 30) {
-        return `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-700">D-${diffDays} (${expiryStr})</span>`;
-      }
-      return `<span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">만기 ${expiryStr}</span>`;
+      if (diffDays < 0) return `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-600">만기경과(${safe})</span>`;
+      if (diffDays <= 30) return `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-700">D-${diffDays} (${safe})</span>`;
+      return `<span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">만기 ${safe}</span>`;
+    }
+
+    function ownerName(ownerId) {
+      const o = users.find(u => u.uid === ownerId);
+      return o ? o.name : "";
     }
 
     function renderCustomerList() {
@@ -1216,7 +1335,7 @@
         if (sortBy === "name") return (a.name || "").localeCompare(b.name || "", "ko");
         if (sortBy === "expiry") return getSoonestExpiry(a).localeCompare(getSoonestExpiry(b));
         if (sortBy === "region") return `${a.province}${a.district}`.localeCompare(`${b.province}${b.district}`, "ko");
-        return (b.createdAt || 0) - (a.createdAt || 0);
+        return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0);
       });
 
       const container = document.getElementById("customerListContainer");
@@ -1225,8 +1344,7 @@
           <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-10 text-center">
             <p class="text-slate-600 font-semibold text-sm">조건에 맞는 고객이 없습니다.</p>
             <p class="text-xs text-slate-400 mt-1">지도에서 다른 지역을 선택하거나 '+ 신규 고객' 버튼으로 등록해 보세요.</p>
-          </div>
-        `;
+          </div>`;
         return;
       }
 
@@ -1235,41 +1353,36 @@
         const polCount = c.policies?.length || 0;
         const soonest = getSoonestExpiry(c);
         const expBadge = soonest !== "9999-12-31" ? getExpiryBadge(soonest) : "";
-        const owner = users.find(u => u.id === c.ownerId);
 
         return `
-          <div onclick="openDetailModal('${c.id}')"
+          <div onclick="openDetailModal('${safeId(c.id)}')"
             class="bg-white rounded-2xl border border-slate-200 hover:border-blue-400 p-4 cursor-pointer transition flex flex-col justify-between gap-3">
             <div>
               <div class="flex items-center justify-between gap-2 mb-1.5">
                 <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="text-[11px] font-bold px-2 py-0.5 rounded ${
-                    isCorp ? "bg-blue-100 text-blue-700" : "bg-emerald-100 text-emerald-700"
-                  }">${isCorp ? "법인" : "개인"}</span>
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded ${isCorp ? "bg-blue-100 text-blue-700" : "bg-emerald-100 text-emerald-700"}">${isCorp ? "법인" : "개인"}</span>
                   <span class="text-xs text-slate-500 font-medium">${escapeHtml(c.province)} ${escapeHtml(c.district)}</span>
                 </div>
                 ${expBadge}
               </div>
-
               <h3 class="font-bold text-slate-900 text-base truncate">${escapeHtml(c.name)}</h3>
               <p class="text-xs text-slate-500 truncate mt-0.5">${escapeHtml(c.address)}</p>
-
               <div class="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
                 ${c.ceo ? `<span>${isCorp ? "대표" : "고객"}: <strong>${escapeHtml(c.ceo)}</strong></span>` : ""}
                 ${c.phone ? `<span>${escapeHtml(c.phone)}</span>` : ""}
               </div>
             </div>
-
             <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
               <span class="font-semibold text-blue-700">가입 보험 ${polCount}건</span>
-              <span class="text-[11px] text-slate-400">${owner ? escapeHtml(owner.name) : ""}</span>
+              <span class="text-[11px] text-slate-400">${escapeHtml(ownerName(c.ownerId))}</span>
             </div>
-          </div>
-        `;
+          </div>`;
       }).join("");
     }
 
+    /* ---------- 고객 상세 ---------- */
     function openDetailModal(id) {
+      if (!id) return;
       activeDetailCustomerId = id;
       closePolicyForm();
       renderDetailModal();
@@ -1286,14 +1399,10 @@
       if (!c) return;
 
       const isCorp = c.type === "CORP";
-      const owner = users.find(u => u.id === c.ownerId);
-
       document.getElementById("detailTypeBadge").textContent = isCorp ? "법인고객" : "개인고객";
-      document.getElementById("detailTypeBadge").className = `text-[11px] font-bold px-2 py-0.5 rounded ${
-        isCorp ? "bg-blue-500 text-white" : "bg-emerald-500 text-white"
-      }`;
+      document.getElementById("detailTypeBadge").className = `text-[11px] font-bold px-2 py-0.5 rounded ${isCorp ? "bg-blue-500 text-white" : "bg-emerald-500 text-white"}`;
       document.getElementById("detailRegionBadge").textContent = `${c.province} ${c.district}`;
-      document.getElementById("detailOwnerBadge").textContent = `담당: ${owner ? owner.name : c.ownerId}`;
+      document.getElementById("detailOwnerBadge").textContent = `담당: ${ownerName(c.ownerId) || "미지정"}`;
       document.getElementById("detailName").textContent = c.name;
       document.getElementById("detailAddress").textContent = c.address;
       document.getElementById("detailCeoLabel").textContent = isCorp ? "대표자" : "고객명";
@@ -1301,7 +1410,7 @@
 
       const phoneEl = document.getElementById("detailPhone");
       phoneEl.textContent = c.phone || "-";
-      phoneEl.href = c.phone ? `tel:${c.phone.replace(/[^0-9+]/g, "")}` : "#";
+      phoneEl.href = c.phone ? `tel:${String(c.phone).replace(/[^0-9+]/g, "")}` : "#";
 
       document.getElementById("detailBizNumBox").classList.toggle("hidden", !isCorp);
       document.getElementById("detailEmpBox").classList.toggle("hidden", !isCorp);
@@ -1311,8 +1420,7 @@
       }
 
       document.getElementById("detailMemo").textContent = c.memo || "등록된 메모가 없습니다.";
-      document.getElementById("detailMapLink").href =
-        `https://map.naver.com/v5/search/${encodeURIComponent(c.address || c.name)}`;
+      document.getElementById("detailMapLink").href = `https://map.naver.com/v5/search/${encodeURIComponent(c.address || c.name)}`;
 
       const policies = c.policies || [];
       document.getElementById("detailPolicyCount").textContent = `${policies.length}건`;
@@ -1335,63 +1443,50 @@
               </div>
               ${p.note ? `<p class="text-xs text-slate-500">${escapeHtml(p.note)}</p>` : ""}
             </div>
-            <button onclick="deletePolicy('${p.id}')" class="text-xs text-slate-400 hover:text-rose-600 px-1.5 py-0.5">삭제</button>
+            <button onclick="deletePolicy('${safeId(p.id)}')" class="text-xs text-slate-400 hover:text-rose-600 px-1.5 py-0.5">삭제</button>
           </div>
         `).join("");
       }
     }
 
     function openPolicyForm() {
-      ["polInsurer", "polName", "polNumber", "polPremium", "polExpiry", "polNote"].forEach(id => {
-        document.getElementById(id).value = "";
-      });
+      ["polInsurer", "polName", "polNumber", "polPremium", "polExpiry", "polNote"].forEach(id => { document.getElementById(id).value = ""; });
       document.getElementById("policyAddForm").classList.remove("hidden");
     }
-
-    function closePolicyForm() {
-      document.getElementById("policyAddForm").classList.add("hidden");
-    }
+    function closePolicyForm() { document.getElementById("policyAddForm").classList.add("hidden"); }
 
     async function saveNewPolicy() {
       const c = customers.find(item => item.id === activeDetailCustomerId);
       if (!c) return;
-
       const insurer = document.getElementById("polInsurer").value.trim();
       const name = document.getElementById("polName").value.trim();
-      if (!insurer && !name) {
-        alert("보험사 또는 상품명을 입력해 주세요.");
-        return;
-      }
+      if (!insurer && !name) { alert("보험사 또는 상품명을 입력해 주세요."); return; }
 
       const newPol = {
-        id: "pol_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-        insurer,
-        name,
-        number: document.getElementById("polNumber").value.trim(),
-        premium: document.getElementById("polPremium").value.trim(),
-        expiry: document.getElementById("polExpiry").value,
-        note: document.getElementById("polNote").value.trim()
+        id: newId("pol"),
+        insurer: insurer.slice(0, 100),
+        name: name.slice(0, 100),
+        number: document.getElementById("polNumber").value.trim().slice(0, 60),
+        premium: document.getElementById("polPremium").value.trim().slice(0, 60),
+        expiry: safeDate(document.getElementById("polExpiry").value),
+        note: document.getElementById("polNote").value.trim().slice(0, 300)
       };
-
-      const updated = { ...c, policies: [...(c.policies || []), newPol] };
-      await window.dbSetCustomer(updated);
-      closePolicyForm();
+      const ok = await run(() => window.fb.setCustomer({ ...c, policies: [...(c.policies || []), newPol] }));
+      if (ok) closePolicyForm();
     }
 
     async function deletePolicy(polId) {
       const c = customers.find(item => item.id === activeDetailCustomerId);
-      if (!c) return;
+      if (!c || !polId) return;
       if (!confirm("이 보험 계약을 삭제하시겠습니까?")) return;
-      const updated = { ...c, policies: (c.policies || []).filter(p => p.id !== polId) };
-      await window.dbSetCustomer(updated);
+      await run(() => window.fb.setCustomer({ ...c, policies: (c.policies || []).filter(p => p.id !== polId) }));
     }
 
+    /* ---------- 고객 등록/수정 ---------- */
     function initFormProvinceOptions() {
       if (provinceSelectInitialized) return;
-      const provSel = document.getElementById("custProvince");
-      provSel.innerHTML = Object.keys(KOREA_REGIONS)
-        .map(p => `<option value="${p}">${p}</option>`)
-        .join("");
+      document.getElementById("custProvince").innerHTML = Object.keys(KOREA_REGIONS)
+        .map(p => `<option value="${p}">${p}</option>`).join("");
       updateFormDistrictOptions();
       provinceSelectInitialized = true;
     }
@@ -1401,9 +1496,7 @@
       const distSel = document.getElementById("custDistrict");
       const list = KOREA_REGIONS[prov] || [];
       distSel.innerHTML = list.map(d => `<option value="${d}">${d}</option>`).join("");
-      if (selectedDist && list.includes(selectedDist)) {
-        distSel.value = selectedDist;
-      }
+      if (typeof selectedDist === "string" && list.includes(selectedDist)) distSel.value = selectedDist;
     }
 
     function toggleCorpFields() {
@@ -1417,6 +1510,17 @@
     function openCustomerModal(editData = null) {
       initFormProvinceOptions();
       document.getElementById("customerForm").reset();
+
+      const isAdmin = currentUser?.role === "ADMIN";
+      const ownerRow = document.getElementById("ownerRow");
+      ownerRow.classList.toggle("hidden", !isAdmin);
+      if (isAdmin) {
+        const ownerSel = document.getElementById("custOwner");
+        ownerSel.innerHTML = approvedUsers()
+          .map(u => `<option value="${escapeHtml(u.uid)}">${escapeHtml(u.name)} (${escapeHtml(u.loginId || "")})</option>`).join("");
+        const want = editData ? editData.ownerId : currentUser.uid;
+        ownerSel.value = [...ownerSel.options].some(o => o.value === want) ? want : currentUser.uid;
+      }
 
       if (editData) {
         document.getElementById("formModalTitle").textContent = "고객 정보 수정";
@@ -1447,58 +1551,58 @@
       document.getElementById("customerFormModal").classList.remove("hidden");
     }
 
-    function closeCustomerModal() {
-      document.getElementById("customerFormModal").classList.add("hidden");
-    }
+    function closeCustomerModal() { document.getElementById("customerFormModal").classList.add("hidden"); }
 
     function editCurrentCustomer() {
       const c = customers.find(item => item.id === activeDetailCustomerId);
-      if (!c) return;
-      openCustomerModal(c);
+      if (c) openCustomerModal(c);
     }
 
     async function deleteCurrentCustomer() {
       const c = customers.find(item => item.id === activeDetailCustomerId);
       if (!c) return;
       if (!confirm(`"${c.name}" 고객 정보를 삭제하시겠습니까?`)) return;
-      await window.dbDeleteCustomer(c.id);
-      closeDetailModal();
+      const ok = await run(() => window.fb.deleteCustomer(c.id));
+      if (ok) closeDetailModal();
     }
 
     async function handleSaveCustomer(e) {
       e.preventDefault();
       const editId = document.getElementById("editCustomerId").value;
       const existing = editId ? customers.find(c => c.id === editId) : null;
+      const isAdmin = currentUser.role === "ADMIN";
+
+      let ownerId = currentUser.uid;
+      if (existing) ownerId = existing.ownerId;
+      if (isAdmin) ownerId = document.getElementById("custOwner").value || ownerId;
 
       const payload = {
-        id: existing ? existing.id : "cust_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-        ownerId: existing ? existing.ownerId : currentUser.id,
-        type: document.getElementById("custType").value,
-        name: document.getElementById("custName").value.trim(),
+        id: existing ? existing.id : newId("cust"),
+        ownerId,
+        type: document.getElementById("custType").value === "INDIV" ? "INDIV" : "CORP",
+        name: document.getElementById("custName").value.trim().slice(0, 100),
         province: document.getElementById("custProvince").value,
         district: document.getElementById("custDistrict").value,
-        address: document.getElementById("custAddress").value.trim(),
-        ceo: document.getElementById("custCeo").value.trim(),
-        phone: document.getElementById("custPhone").value.trim(),
-        bizInfo: document.getElementById("custBizInfo").value.trim(),
-        employees: document.getElementById("custEmployees").value.trim(),
-        memo: document.getElementById("custMemo").value.trim(),
+        address: document.getElementById("custAddress").value.trim().slice(0, 300),
+        ceo: document.getElementById("custCeo").value.trim().slice(0, 100),
+        phone: document.getElementById("custPhone").value.trim().slice(0, 50),
+        bizInfo: document.getElementById("custBizInfo").value.trim().slice(0, 100),
+        employees: document.getElementById("custEmployees").value.trim().slice(0, 20),
+        memo: document.getElementById("custMemo").value.trim().slice(0, 3000),
         policies: existing ? (existing.policies || []) : [],
         createdAt: existing ? (existing.createdAt || Date.now()) : Date.now()
       };
 
-      await window.dbSetCustomer(payload);
-      closeCustomerModal();
-      if (activeDetailCustomerId === payload.id) {
-        renderDetailModal();
+      const ok = await run(() => window.fb.setCustomer(payload));
+      if (ok) {
+        closeCustomerModal();
+        if (activeDetailCustomerId === payload.id) renderDetailModal();
       }
     }
 
+    /* ---------- 백업 / 복원 ---------- */
     function exportData() {
-      const payload = {
-        exportedAt: new Date().toISOString(),
-        customers: getAccessibleCustomers()
-      };
+      const payload = { exportedAt: new Date().toISOString(), customers: getAccessibleCustomers() };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -1508,47 +1612,64 @@
       URL.revokeObjectURL(url);
     }
 
+    function sanitizeImported(item) {
+      if (!item || typeof item !== "object") return null;
+      const s = (v, n) => String(v === null || v === undefined ? "" : v).slice(0, n);
+      const province = KOREA_REGIONS[item.province] ? item.province : null;
+      const name = s(item.name, 100).trim();
+      if (!province || !name) return null;
+      const districts = KOREA_REGIONS[province];
+      const district = districts.includes(item.district) ? item.district : districts[0];
+      const isAdmin = currentUser.role === "ADMIN";
+
+      return {
+        id: safeId(item.id) || newId("cust"),
+        ownerId: isAdmin && safeId(item.ownerId) ? item.ownerId : currentUser.uid,
+        type: item.type === "INDIV" ? "INDIV" : "CORP",
+        name,
+        province,
+        district,
+        address: s(item.address, 300),
+        ceo: s(item.ceo, 100),
+        phone: s(item.phone, 50),
+        bizInfo: s(item.bizInfo, 100),
+        employees: s(item.employees, 20),
+        memo: s(item.memo, 3000),
+        policies: (Array.isArray(item.policies) ? item.policies : []).slice(0, 200).map(p => ({
+          id: safeId(p && p.id) || newId("pol"),
+          insurer: s(p && p.insurer, 100),
+          name: s(p && p.name, 100),
+          number: s(p && p.number, 60),
+          premium: s(p && p.premium, 60),
+          expiry: safeDate(p && p.expiry),
+          note: s(p && p.note, 300)
+        })),
+        createdAt: Number(item.createdAt) || Date.now()
+      };
+    }
+
     async function importData(e) {
       const file = e.target.files?.[0];
       if (!file) return;
       try {
         const text = await file.text();
         const parsed = JSON.parse(text);
-        const list = Array.isArray(parsed) ? parsed : parsed.customers;
-        if (!Array.isArray(list)) {
-          alert("올바른 백업 파일 형식이 아닙니다.");
-          return;
-        }
-        if (!confirm(`${list.length}건의 고객 데이터를 클라우드에 반영(덮어쓰기/추가)하시겠습니까?`)) return;
+        const raw = Array.isArray(parsed) ? parsed : parsed.customers;
+        if (!Array.isArray(raw)) { alert("올바른 백업 파일 형식이 아닙니다."); return; }
 
-        for (const item of list) {
-          if (!item || !item.name) continue;
-          const docObj = {
-            ...item,
-            id: item.id || ("cust_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6)),
-            ownerId: currentUser.role === "ADMIN" && item.ownerId ? item.ownerId : currentUser.id,
-            policies: Array.isArray(item.policies) ? item.policies : [],
-            createdAt: item.createdAt || Date.now()
-          };
-          await window.dbSetCustomer(docObj);
-        }
-        alert("복원이 완료되었습니다.");
+        const list = raw.map(sanitizeImported).filter(Boolean);
+        const skipped = raw.length - list.length;
+        if (list.length === 0) { alert("복원할 수 있는 고객 데이터가 없습니다."); return; }
+        if (!confirm(`${list.length}건의 고객 데이터를 클라우드에 반영(덮어쓰기/추가)하시겠습니까?${skipped ? `\n(형식 오류로 제외된 항목 ${skipped}건)` : ""}`)) return;
+
+        const ok = await run(() => window.fb.batchSetCustomers(list));
+        if (ok) alert("복원이 완료되었습니다.");
       } catch (err) {
         console.error(err);
         alert("파일을 읽는 중 오류가 발생했습니다.");
       } finally {
         e.target.value = "";
       }
-    }
-
-    function escapeHtml(str) {
-      if (!str) return "";
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
     }
   </script>
 </body>
