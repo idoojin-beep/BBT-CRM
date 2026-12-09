@@ -5,25 +5,47 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>전국 지도 기반 법인·개인 고객 CRM</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <style>
     body {
       font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
       background-color: #f8fafc;
-      color: #0f172a;
+      color: #1e293b;
       -webkit-tap-highlight-color: transparent;
     }
-    .region-shape {
+    .pastel-region {
       cursor: pointer;
-      transition: fill 0.15s ease, stroke-width 0.15s ease, filter 0.15s ease;
+      stroke: #64748b;
+      stroke-width: 0.75px;
+      stroke-linejoin: round;
+      transition: fill-opacity 0.16s ease, stroke-width 0.16s ease, stroke 0.16s ease;
     }
-    .region-shape:hover {
-      filter: brightness(0.96);
-      stroke-width: 2.2;
+    .pastel-region:hover {
+      fill-opacity: 0.75;
+      stroke: #334155;
+      stroke-width: 1.35px;
     }
-    .region-label {
+    .pastel-region.is-selected {
+      stroke: #2563eb;
+      stroke-width: 1.8px;
+    }
+    .map-label-group {
       pointer-events: none;
       user-select: none;
+    }
+    .map-region-title {
+      font-size: 10.5px;
+      font-weight: 600;
+      fill: #334155;
+      paint-order: stroke;
+      stroke: rgba(255, 255, 255, 0.9);
+      stroke-width: 2.6px;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .map-count-pill {
+      font-size: 9.5px;
       font-weight: 700;
     }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -170,10 +192,10 @@
       </div>
     </header>
 
-    <!-- 본문: 좌측 SVG 지도 + 우측 고객 리스트 -->
+    <!-- 본문: 좌측 파스텔 GeoJSON 지도 + 우측 고객 리스트 -->
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
-      <!-- 좌측 SVG 지도 패널 -->
-      <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 flex flex-col">
+      <!-- 좌측 지도 패널 -->
+      <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 flex flex-col">
         <div class="flex items-center justify-between mb-3 pb-2.5 border-b border-slate-100">
           <div class="flex items-center gap-1.5 text-sm font-bold text-slate-800" id="mapBreadcrumb">
             <button onclick="resetToNational()" class="text-blue-600 hover:underline">전국</button>
@@ -183,23 +205,20 @@
           </button>
         </div>
 
-        <div class="flex-1 bg-slate-50 rounded-xl border border-slate-200/80 p-2.5 flex items-center justify-center min-h-[420px]">
-          <!-- 1단계: 전국 시·도 SVG 지도 -->
-          <svg id="nationalSvgMap" viewBox="0 0 420 520" class="w-full h-auto max-h-[500px] select-none"></svg>
-
-          <!-- 2단계: 시·군·구 SVG 지도 -->
-          <svg id="districtSvgMap" viewBox="0 0 420 420" class="hidden w-full h-auto max-h-[460px] select-none"></svg>
+        <div class="flex-1 bg-[#f9fbfd] rounded-xl border border-slate-200/80 p-2 flex items-center justify-center min-h-[440px] relative">
+          <div id="mapStatusNotice" class="text-xs text-slate-400">지도를 불러오는 중...</div>
+          <svg id="pastelMapSvg" viewBox="0 0 460 540" class="hidden w-full h-auto max-h-[520px]"></svg>
         </div>
 
         <div class="mt-3 flex items-center justify-between text-[11px] text-slate-500 px-0.5">
-          <span>지도 안 숫자는 해당 지역 고객 수</span>
-          <span id="mapHintText">시·도 클릭 시 세부 지역 이동</span>
+          <span id="mapStatusSub">파스텔 경계 지도 · 지역 클릭 시 이동</span>
+          <span>배지 숫자 = 고객 수</span>
         </div>
       </section>
 
       <!-- 우측 고객 목록 패널 -->
       <section class="lg:col-span-7 flex flex-col gap-3.5">
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-2">
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 flex flex-wrap items-center justify-between gap-2">
           <div>
             <div class="flex items-center gap-2">
               <h2 class="text-base sm:text-lg font-bold text-slate-900" id="listTitle">전국 전체 고객</h2>
@@ -507,7 +526,7 @@
   </script>
 
   <!-- ==========================================
-       7. 앱 화면 및 비즈니스 로직
+       7. 앱 화면 및 파스텔 GeoJSON 지도 로직
        ========================================== -->
   <script>
     const KOREA_REGIONS = {
@@ -538,55 +557,33 @@
       "제주특별자치도": ["제주시","서귀포시"]
     };
 
-    // 전국 17개 시·도 정형화 SVG 도형 정의
-    const NATIONAL_SVG_SHAPES = [
-      { name: "강원특별자치도", label: "강원", d: "M 185 25 L 295 45 L 330 135 L 255 170 L 185 135 Z", cx: 255, cy: 100 },
-      { name: "경기도", label: "경기", d: "M 110 55 L 185 55 L 185 135 L 210 165 L 130 180 L 95 130 Z", cx: 148, cy: 118 },
-      { name: "서울특별시", label: "서울", d: "M 134 104 L 158 104 L 158 124 L 134 124 Z", cx: 146, cy: 114 },
-      { name: "인천광역시", label: "인천", d: "M 72 92 L 106 96 L 106 138 L 74 134 Z", cx: 89, cy: 115 },
-      { name: "충청북도", label: "충북", d: "M 185 138 L 255 170 L 245 245 L 175 235 L 165 180 Z", cx: 210, cy: 192 },
-      { name: "충청남도", label: "충남", d: "M 75 165 L 165 180 L 175 235 L 135 255 L 68 235 Z", cx: 122, cy: 212 },
-      { name: "세종특별자치시", label: "세종", d: "M 152 204 L 174 204 L 174 222 L 152 222 Z", cx: 163, cy: 213 },
-      { name: "대전광역시", label: "대전", d: "M 158 228 L 184 228 L 184 248 L 158 248 Z", cx: 171, cy: 238 },
-      { name: "경상북도", label: "경북", d: "M 255 170 L 330 135 L 348 250 L 255 268 L 245 245 Z", cx: 294, cy: 208 },
-      { name: "대구광역시", label: "대구", d: "M 254 252 L 284 252 L 284 276 L 254 276 Z", cx: 269, cy: 264 },
-      { name: "전북특별자치도", label: "전북", d: "M 78 252 L 175 255 L 185 315 L 88 315 Z", cx: 132, cy: 285 },
-      { name: "광주광역시", label: "광주", d: "M 102 328 L 132 328 L 132 350 L 102 350 Z", cx: 117, cy: 339 },
-      { name: "전라남도", label: "전남", d: "M 60 315 L 185 315 L 195 395 L 70 395 Z", cx: 128, cy: 368 },
-      { name: "경상남도", label: "경남", d: "M 185 276 L 288 276 L 298 355 L 195 355 Z", cx: 240, cy: 318 },
-      { name: "울산광역시", label: "울산", d: "M 294 268 L 334 268 L 334 296 L 294 296 Z", cx: 314, cy: 282 },
-      { name: "부산광역시", label: "부산", d: "M 284 316 L 332 316 L 332 346 L 284 346 Z", cx: 308, cy: 331 },
-      { name: "제주특별자치도", label: "제주", d: "M 88 435 L 178 435 L 178 475 L 88 475 Z", cx: 133, cy: 455 }
+    const PASTEL_PALETTE = [
+      "#dbeafe", "#e0e7ff", "#ede9fe", "#fae8ff",
+      "#fce7f3", "#ffe4e6", "#ffedd5", "#fef3c7",
+      "#dcfce7", "#d1fae5", "#ccfbf1", "#e0f2fe"
     ];
 
-    // 서울 25개 자치구 정형화 SVG 격자/경계 배치
-    const SEOUL_SVG_SHAPES = [
-      { name: "도봉구", x: 195, y: 30, w: 66, h: 52 },
-      { name: "노원구", x: 265, y: 30, w: 74, h: 66 },
-      { name: "강북구", x: 155, y: 68, w: 64, h: 56 },
-      { name: "은평구", x: 85,  y: 92, w: 68, h: 64 },
-      { name: "성북구", x: 205, y: 102, w: 68, h: 56 },
-      { name: "중랑구", x: 277, y: 102, w: 66, h: 58 },
-      { name: "종로구", x: 155, y: 128, w: 58, h: 50 },
-      { name: "서대문구", x: 102, y: 156, w: 56, h: 50 },
-      { name: "동대문구", x: 217, y: 162, w: 58, h: 48 },
-      { name: "강서구", x: 26,  y: 166, w: 64, h: 72 },
-      { name: "마포구", x: 94,  y: 208, w: 62, h: 48 },
-      { name: "중구", x: 162, y: 182, w: 52, h: 40 },
-      { name: "성동구", x: 218, y: 212, w: 58, h: 42 },
-      { name: "광진구", x: 280, y: 204, w: 58, h: 52 },
-      { name: "강동구", x: 342, y: 196, w: 60, h: 64 },
-      { name: "양천구", x: 46,  y: 242, w: 54, h: 50 },
-      { name: "용산구", x: 158, y: 226, w: 58, h: 46 },
-      { name: "영등포구", x: 104, y: 256, w: 54, h: 54 },
-      { name: "구로구", x: 44,  y: 296, w: 58, h: 52 },
-      { name: "동작구", x: 158, y: 276, w: 58, h: 48 },
-      { name: "금천구", x: 86,  y: 346, w: 54, h: 48 },
-      { name: "관악구", x: 144, y: 328, w: 62, h: 54 },
-      { name: "서초구", x: 210, y: 312, w: 68, h: 68 },
-      { name: "강남구", x: 282, y: 292, w: 66, h: 66 },
-      { name: "송파구", x: 346, y: 266, w: 60, h: 74 }
-    ];
+    const PROV_NAME_MAP = {
+      "서울특별시": "서울특별시",
+      "부산광역시": "부산광역시",
+      "대구광역시": "대구광역시",
+      "인천광역시": "인천광역시",
+      "광주광역시": "광주광역시",
+      "대전광역시": "대전광역시",
+      "울산광역시": "울산광역시",
+      "세종특별자치시": "세종특별자치시",
+      "경기도": "경기도",
+      "강원도": "강원특별자치도",
+      "강원특별자치도": "강원특별자치도",
+      "충청북도": "충청북도",
+      "충청남도": "충청남도",
+      "전라북도": "전북특별자치도",
+      "전북특별자치도": "전북특별자치도",
+      "전라남도": "전라남도",
+      "경상북도": "경상북도",
+      "경상남도": "경상남도",
+      "제주특별자치도": "제주특별자치도"
+    };
 
     const SESSION_KEY = "korea_map_crm_session_cloud_v1";
     let users = [];
@@ -597,6 +594,72 @@
     let typeFilter = "ALL";
     let activeDetailCustomerId = null;
     let provinceSelectInitialized = false;
+
+    let geoProvinces = null;
+    let geoMunicipalities = null;
+    let geoLoaded = false;
+
+    async function loadGeoBoundaries() {
+      if (geoLoaded) return;
+      const noticeEl = document.getElementById("mapStatusNotice");
+      try {
+        const [provRes, muniRes] = await Promise.all([
+          fetch("https://raw.githubusercontent.com/southkorea/southkorea-maps/master/kostat/2018/json/skorea-provinces-2018-geo.json"),
+          fetch("https://raw.githubusercontent.com/southkorea/southkorea-maps/master/kostat/2018/json/skorea-municipalities-2018-geo.json")
+        ]);
+        if (!provRes.ok || !muniRes.ok) throw new Error("GeoJSON fetch failed");
+
+        const provData = await provRes.json();
+        const muniData = await muniRes.json();
+
+        geoProvinces = provData.features.map(f => {
+          const rawName = f.properties?.name || f.properties?.CTP_KOR_NM || "";
+          const normName = PROV_NAME_MAP[rawName] || rawName;
+          return { ...f, properties: { ...f.properties, normName } };
+        });
+
+        geoMunicipalities = muniData.features.map(f => {
+          const code = String(f.properties?.code || f.properties?.SIG_CD || "");
+          const name = f.properties?.name || f.properties?.SIG_KOR_NM || "";
+          const provByCode = getProvinceByCode(code);
+          return { ...f, properties: { ...f.properties, name, provName: provByCode } };
+        });
+
+        geoLoaded = true;
+        if (noticeEl) noticeEl.classList.add("hidden");
+        document.getElementById("pastelMapSvg").classList.remove("hidden");
+        renderMap();
+      } catch (err) {
+        console.error(err);
+        if (noticeEl) {
+          noticeEl.textContent = "행정구역 경계 데이터를 불러오지 못했습니다. 네트워크를 확인해 주세요.";
+        }
+      }
+    }
+
+    function getProvinceByCode(code) {
+      const prefix = code.slice(0, 2);
+      const map = {
+        "11": "서울특별시",
+        "21": "부산광역시",
+        "22": "대구광역시",
+        "23": "인천광역시",
+        "24": "광주광역시",
+        "25": "대전광역시",
+        "26": "울산광역시",
+        "29": "세종특별자치시",
+        "31": "경기도",
+        "32": "강원특별자치도",
+        "33": "충청북도",
+        "34": "충청남도",
+        "35": "전북특별자치도",
+        "36": "전라남도",
+        "37": "경상북도",
+        "38": "경상남도",
+        "39": "제주특별자치도"
+      };
+      return map[prefix] || "";
+    }
 
     window.setUsersFromCloud = function(list) {
       users = list;
@@ -640,7 +703,6 @@
       }
     };
 
-    // 인증 UI
     function switchAuthTab(tab) {
       const isLogin = tab === "login";
       document.getElementById("tabLoginBtn").className = isLogin
@@ -748,10 +810,10 @@
       }
 
       initFormProvinceOptions();
+      loadGeoBoundaries();
       renderAll();
     }
 
-    // 관리자 기능
     function updatePendingBadge() {
       const pendingCnt = users.filter(u => u.status === "PENDING").length;
       const badge = document.getElementById("pendingCountBadge");
@@ -854,7 +916,6 @@
       alert("관리자 비밀번호가 변경되었습니다.");
     }
 
-    // 데이터 접근 및 필터
     function getAccessibleCustomers() {
       if (!currentUser) return [];
       if (currentUser.role === "ADMIN") {
@@ -899,15 +960,14 @@
       renderAll();
     }
 
-    // 지도 내비게이션
     function selectProvince(prov) {
       selectedProvince = prov;
       selectedDistrict = null;
       renderAll();
     }
 
-    function selectDistrict(dist) {
-      selectedDistrict = dist;
+    function toggleDistrict(dist) {
+      selectedDistrict = selectedDistrict === dist ? null : dist;
       renderAll();
     }
 
@@ -944,106 +1004,163 @@
       `;
     }
 
+    function getPastelColor(key) {
+      let hash = 0;
+      for (let i = 0; i < key.length; i++) {
+        hash = key.charCodeAt(i) + ((hash << 5) - hash);
+      }
+      return PASTEL_PALETTE[Math.abs(hash) % PASTEL_PALETTE.length];
+    }
+
+    function shortProvinceName(fullName) {
+      return fullName
+        .replace("특별자치도", "")
+        .replace("특별자치시", "")
+        .replace("광역시", "")
+        .replace("특별시", "")
+        .replace("도", "");
+    }
+
     function renderMap() {
-      const baseList = getFilteredCustomers(true);
       const bcEl = document.getElementById("mapBreadcrumb");
       const backBtn = document.getElementById("backBtn");
-      const natSvg = document.getElementById("nationalSvgMap");
-      const distSvg = document.getElementById("districtSvgMap");
-      const hintEl = document.getElementById("mapHintText");
+      const subEl = document.getElementById("mapStatusSub");
 
       if (!selectedProvince) {
         bcEl.innerHTML = `<button onclick="resetToNational()" class="text-blue-600 hover:underline">전국</button>`;
         backBtn.classList.add("hidden");
-        natSvg.classList.remove("hidden");
-        distSvg.classList.add("hidden");
-        hintEl.textContent = "시·도 클릭 시 세부 지역 이동";
-
-        const counts = {};
-        baseList.forEach(c => { counts[c.province] = (counts[c.province] || 0) + 1; });
-
-        natSvg.innerHTML = NATIONAL_SVG_SHAPES.map(s => {
-          const cnt = counts[s.name] || 0;
-          const fill = cnt > 0 ? "#dbeafe" : "#ffffff";
-          const stroke = cnt > 0 ? "#2563eb" : "#94a3b8";
-          const countColor = cnt > 0 ? "#1d4ed8" : "#64748b";
-          return `
-            <g onclick="selectProvince('${s.name}')">
-              <path d="${s.d}" fill="${fill}" stroke="${stroke}" stroke-width="1.6" rx="6" class="region-shape" />
-              <text x="${s.cx}" y="${s.cy - 4}" text-anchor="middle" font-size="11" fill="#0f172a" class="region-label">${s.label}</text>
-              <text x="${s.cx}" y="${s.cy + 11}" text-anchor="middle" font-size="11" fill="${countColor}" class="region-label">${cnt}</text>
-            </g>
-          `;
-        }).join("");
+        subEl.textContent = "시·도를 클릭해 시·군·구로 이동";
       } else {
         bcEl.innerHTML = `
           <button onclick="resetToNational()" class="text-blue-600 hover:underline">전국</button>
           <span class="text-slate-400">/</span>
-          <button onclick="selectDistrict(null)" class="${selectedDistrict ? "text-blue-600 hover:underline" : "text-slate-800"}">${selectedProvince}</button>
+          <button onclick="toggleDistrict(null)" class="${selectedDistrict ? "text-blue-600 hover:underline" : "text-slate-800"}">${selectedProvince}</button>
           ${selectedDistrict ? `<span class="text-slate-400">/</span><span class="text-slate-800">${selectedDistrict}</span>` : ""}
         `;
         backBtn.classList.remove("hidden");
-        natSvg.classList.add("hidden");
-        distSvg.classList.remove("hidden");
-        hintEl.textContent = "지역 클릭 시 목록 필터링 (재클릭 시 해제)";
+        subEl.textContent = "구·군 클릭 시 목록 필터링 (재클릭 시 해제)";
+      }
 
-        const provCustomers = baseList.filter(c => c.province === selectedProvince);
+      if (!geoLoaded || !geoProvinces || !geoMunicipalities) return;
+
+      const svgEl = d3.select("#pastelMapSvg");
+      svgEl.selectAll("*").remove();
+
+      const width = 460;
+      const height = 540;
+      const baseList = getFilteredCustomers(true);
+
+      if (!selectedProvince) {
+        const counts = {};
+        baseList.forEach(c => {
+          counts[c.province] = (counts[c.province] || 0) + 1;
+        });
+
+        const fc = { type: "FeatureCollection", features: geoProvinces };
+        const projection = d3.geoMercator().fitExtent([[18, 18], [width - 18, height - 18]], fc);
+        const pathGen = d3.geoPath().projection(projection);
+
+        svgEl.selectAll("path")
+          .data(geoProvinces)
+          .join("path")
+          .attr("d", pathGen)
+          .attr("fill", d => getPastelColor(d.properties.normName))
+          .attr("class", "pastel-region")
+          .on("click", (_, d) => selectProvince(d.properties.normName));
+
+        geoProvinces.forEach(f => {
+          const [cx, cy] = pathGen.centroid(f);
+          if (!Number.isFinite(cx) || !Number.isFinite(cy)) return;
+          const provName = f.properties.normName;
+          const cnt = counts[provName] || 0;
+          const labelGroup = svgEl.append("g")
+            .attr("class", "map-label-group")
+            .attr("transform", `translate(${cx}, ${cy})`);
+
+          labelGroup.append("text")
+            .attr("text-anchor", "middle")
+            .attr("y", -3)
+            .attr("class", "map-region-title")
+            .text(shortProvinceName(provName));
+
+          labelGroup.append("rect")
+            .attr("x", -13)
+            .attr("y", 2)
+            .attr("width", 26)
+            .attr("height", 14)
+            .attr("rx", 7)
+            .attr("fill", cnt > 0 ? "#2563eb" : "#f1f5f9")
+            .attr("stroke", cnt > 0 ? "#1d4ed8" : "#cbd5e1")
+            .attr("stroke-width", 0.8);
+
+          labelGroup.append("text")
+            .attr("text-anchor", "middle")
+            .attr("y", 12)
+            .attr("class", "map-count-pill")
+            .attr("fill", cnt > 0 ? "#ffffff" : "#64748b")
+            .text(cnt);
+        });
+      } else {
+        const provFeatures = geoMunicipalities.filter(f => f.properties.provName === selectedProvince);
+        const targetFeatures = provFeatures.length > 0 ? provFeatures : geoProvinces.filter(f => f.properties.normName === selectedProvince);
+
         const distCounts = {};
-        provCustomers.forEach(c => { distCounts[c.district] = (distCounts[c.district] || 0) + 1; });
+        baseList
+          .filter(c => c.province === selectedProvince)
+          .forEach(c => {
+            distCounts[c.district] = (distCounts[c.district] || 0) + 1;
+          });
 
-        if (selectedProvince === "서울특별시") {
-          distSvg.setAttribute("viewBox", "0 0 420 410");
-          distSvg.innerHTML = SEOUL_SVG_SHAPES.map(g => {
-            const cnt = distCounts[g.name] || 0;
-            const isSelected = selectedDistrict === g.name;
-            const fill = isSelected ? "#2563eb" : (cnt > 0 ? "#dbeafe" : "#ffffff");
-            const stroke = isSelected ? "#1d4ed8" : (cnt > 0 ? "#3b82f6" : "#94a3b8");
-            const textColor = isSelected ? "#ffffff" : "#0f172a";
-            const countColor = isSelected ? "#e0f2fe" : (cnt > 0 ? "#1d4ed8" : "#64748b");
-            const cx = g.x + g.w / 2;
-            const cy = g.y + g.h / 2;
-            return `
-              <g onclick="selectDistrict('${selectedDistrict === g.name ? null : g.name}')">
-                <rect x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="7"
-                  fill="${fill}" stroke="${stroke}" stroke-width="1.5" class="region-shape" />
-                <text x="${cx}" y="${cy - 3}" text-anchor="middle" font-size="10.5" fill="${textColor}" class="region-label">${g.name}</text>
-                <text x="${cx}" y="${cy + 11}" text-anchor="middle" font-size="10.5" fill="${countColor}" class="region-label">${cnt}</text>
-              </g>
-            `;
-          }).join("");
-        } else {
-          const districts = KOREA_REGIONS[selectedProvince] || [];
-          const cols = 4;
-          const boxW = 92;
-          const boxH = 44;
-          const gap = 8;
-          const startX = 16;
-          const startY = 16;
-          const rows = Math.max(1, Math.ceil(districts.length / cols));
-          const svgH = Math.max(220, startY * 2 + rows * (boxH + gap));
-          distSvg.setAttribute("viewBox", `0 0 420 ${svgH}`);
+        const fc = { type: "FeatureCollection", features: targetFeatures };
+        const projection = d3.geoMercator().fitExtent([[24, 24], [width - 24, height - 24]], fc);
+        const pathGen = d3.geoPath().projection(projection);
 
-          distSvg.innerHTML = districts.map((dist, idx) => {
-            const col = idx % cols;
-            const row = Math.floor(idx / cols);
-            const x = startX + col * (boxW + gap);
-            const y = startY + row * (boxH + gap);
-            const cnt = distCounts[dist] || 0;
-            const isSelected = selectedDistrict === dist;
-            const fill = isSelected ? "#2563eb" : (cnt > 0 ? "#dbeafe" : "#ffffff");
-            const stroke = isSelected ? "#1d4ed8" : (cnt > 0 ? "#3b82f6" : "#94a3b8");
-            const textColor = isSelected ? "#ffffff" : "#0f172a";
-            const countColor = isSelected ? "#e0f2fe" : (cnt > 0 ? "#1d4ed8" : "#64748b");
-            return `
-              <g onclick="selectDistrict('${selectedDistrict === dist ? null : dist}')">
-                <rect x="${x}" y="${y}" width="${boxW}" height="${boxH}" rx="7"
-                  fill="${fill}" stroke="${stroke}" stroke-width="1.5" class="region-shape" />
-                <text x="${x + boxW / 2}" y="${y + 18}" text-anchor="middle" font-size="10" fill="${textColor}" class="region-label">${dist}</text>
-                <text x="${x + boxW / 2}" y="${y + 33}" text-anchor="middle" font-size="10.5" fill="${countColor}" class="region-label">${cnt}</text>
-              </g>
-            `;
-          }).join("");
-        }
+        svgEl.selectAll("path")
+          .data(targetFeatures)
+          .join("path")
+          .attr("d", pathGen)
+          .attr("fill", d => getPastelColor(d.properties.name || selectedProvince))
+          .attr("class", d => `pastel-region ${selectedDistrict === d.properties.name ? "is-selected" : ""}`)
+          .on("click", (_, d) => {
+            if (d.properties.name) toggleDistrict(d.properties.name);
+          });
+
+        targetFeatures.forEach(f => {
+          const [cx, cy] = pathGen.centroid(f);
+          if (!Number.isFinite(cx) || !Number.isFinite(cy)) return;
+          const distName = f.properties.name || selectedProvince;
+          const cnt = distCounts[distName] || 0;
+          const isSel = selectedDistrict === distName;
+
+          const labelGroup = svgEl.append("g")
+            .attr("class", "map-label-group")
+            .attr("transform", `translate(${cx}, ${cy})`);
+
+          labelGroup.append("text")
+            .attr("text-anchor", "middle")
+            .attr("y", -3)
+            .style("font-size", targetFeatures.length > 18 ? "9px" : "10px")
+            .attr("class", "map-region-title")
+            .text(distName);
+
+          labelGroup.append("rect")
+            .attr("x", -11)
+            .attr("y", 2)
+            .attr("width", 22)
+            .attr("height", 13)
+            .attr("rx", 6.5)
+            .attr("fill", isSel ? "#1d4ed8" : (cnt > 0 ? "#2563eb" : "#f1f5f9"))
+            .attr("stroke", isSel ? "#1e3a8a" : (cnt > 0 ? "#1d4ed8" : "#cbd5e1"))
+            .attr("stroke-width", 0.8);
+
+          labelGroup.append("text")
+            .attr("text-anchor", "middle")
+            .attr("y", 11.5)
+            .style("font-size", "9px")
+            .attr("class", "map-count-pill")
+            .attr("fill", isSel || cnt > 0 ? "#ffffff" : "#64748b")
+            .text(cnt);
+        });
       }
     }
 
@@ -1152,7 +1269,6 @@
       }).join("");
     }
 
-    // 상세 모달 & 보험 관리
     function openDetailModal(id) {
       activeDetailCustomerId = id;
       closePolicyForm();
@@ -1270,7 +1386,6 @@
       await window.dbSetCustomer(updated);
     }
 
-    // 고객 등록/수정/삭제
     function initFormProvinceOptions() {
       if (provinceSelectInitialized) return;
       const provSel = document.getElementById("custProvince");
@@ -1379,7 +1494,6 @@
       }
     }
 
-    // 백업 / 복원
     function exportData() {
       const payload = {
         exportedAt: new Date().toISOString(),
