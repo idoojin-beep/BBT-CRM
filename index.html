@@ -86,6 +86,10 @@
           <input type="password" id="loginPw" required autocomplete="current-password" placeholder="비밀번호 입력"
             class="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 focus:outline-none focus:border-blue-600" />
         </div>
+        <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
+          <input type="checkbox" id="rememberId" class="w-4 h-4 accent-blue-600" />
+          아이디 저장
+        </label>
         <div id="loginErrorMsg" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-lg p-2.5 font-medium"></div>
         <button id="loginSubmitBtn" type="submit" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-2.5 rounded-lg transition">
           로그인
@@ -303,6 +307,16 @@
             <button type="button" onclick="saveCrmSettings()" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold px-3.5 py-2 rounded-lg">
               공지 저장
             </button>
+          </div>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
+          <label for="adminIdleInput" class="block text-xs font-bold text-slate-700">자동 로그아웃 시간 (사용이 없을 때, 1~120분)</label>
+          <div class="flex items-center gap-2">
+            <input type="number" id="adminIdleInput" min="1" max="120" step="1"
+              class="w-24 bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+            <span class="text-xs text-slate-500">분</span>
+            <button type="button" onclick="saveIdleMinutes()" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold px-3.5 py-2 rounded-lg">시간 저장</button>
           </div>
         </div>
 
@@ -584,7 +598,29 @@
     let currentProfile = null;
     let allUsers = [];
     let customers = [];
+    const DEFAULT_IDLE_MINUTES = 10;
+    const LAST_ACTIVE_KEY = 'crm_last_active';
+    const IDLE_MINUTES_KEY = 'crm_idle_minutes';
+    const SAVED_ID_KEY = 'crm_saved_id';
+    let idleLoggedOutMinutes = null;
+
+    // 저장소를 쓸 수 없는 브라우저에서도 앱이 멈추지 않도록 감쌈
+    function readStore(store, key) {
+      try { return window[store].getItem(key); } catch (_) { return null; }
+    }
+    function writeStore(store, key, value) {
+      try {
+        if (value === null) window[store].removeItem(key);
+        else window[store].setItem(key, value);
+      } catch (_) {}
+    }
+    function normalizeIdleMinutes(v) {
+      const n = Math.round(Number(v));
+      return n >= 1 ? Math.min(n, 120) : DEFAULT_IDLE_MINUTES;
+    }
+
     let crmSettings = {
+      idleMinutes: normalizeIdleMinutes(readStore('sessionStorage', IDLE_MINUTES_KEY)),
       title: '고객 지도 CRM',
       notice: '• 신규 가입 회원은 관리자 승인 후 유지기간(최대 1년)이 적용됩니다.\n• 유지기간 만료 7일 전부터 상단에 만료 임박 알림이 표시됩니다.\n• 고객 카드나 상세 화면에서 휴대전화 옆 [통화연결] 버튼을 눌러 바로 전화할 수 있습니다.'
     };
@@ -949,8 +985,10 @@
       if (!data) return;
       crmSettings = {
         title: data.title || '고객 지도 CRM',
-        notice: data.notice ?? crmSettings.notice
+        notice: data.notice ?? crmSettings.notice,
+        idleMinutes: normalizeIdleMinutes(data.idleMinutes)
       };
+      writeStore('sessionStorage', IDLE_MINUTES_KEY, crmSettings.idleMinutes);
       applyCrmTitleAndNotice();
     };
 
@@ -958,7 +996,7 @@
       if (!currentProfile || currentProfile.role !== 'ADMIN') return;
       const nextTitle = (document.getElementById('adminTitleInput').value || '').trim() || '고객 지도 CRM';
       const nextNotice = document.getElementById('adminNoticeInput').value || '';
-      crmSettings = { title: nextTitle, notice: nextNotice };
+      crmSettings = { ...crmSettings, title: nextTitle, notice: nextNotice };
       applyCrmTitleAndNotice();
       if (window.fb && window.fb.saveSettings) {
         await window.fb.saveSettings(crmSettings);
@@ -966,10 +1004,83 @@
       alert('CRM 제목과 공지사항이 저장되었습니다.');
     };
 
+    window.saveIdleMinutes = async () => {
+      if (!currentProfile || currentProfile.role !== 'ADMIN') return;
+      const input = document.getElementById('adminIdleInput');
+      const minutes = Number(input.value);
+      if (!Number.isInteger(minutes) || minutes < 1 || minutes > 120) {
+        alert('1~120 사이의 숫자를 입력해 주세요.');
+        return;
+      }
+      crmSettings = { ...crmSettings, idleMinutes: minutes };
+      writeStore('sessionStorage', IDLE_MINUTES_KEY, minutes);
+      try {
+        await window.fb.saveSettings({ idleMinutes: minutes });
+        alert(`자동 로그아웃 시간이 ${minutes}분으로 저장되었습니다.`);
+      } catch (err) {
+        console.error('시간 저장 실패:', err);
+        alert('저장하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+      }
+    };
+
+    // 마지막 사용 후 설정 시간이 지났으면 로그아웃 (true 반환)
+    function checkIdle() {
+      if (!currentProfile) return false;
+      const last = Number(readStore('sessionStorage', LAST_ACTIVE_KEY)) || lastActiveAt;
+      if (Date.now() - last < crmSettings.idleMinutes * 60000) return false;
+      idleLoggedOutMinutes = crmSettings.idleMinutes;
+      currentProfile = null;
+      clearSessionScreen();
+      if (window.fb) window.fb.logout();
+      return true;
+    }
+
+    let lastActiveAt = Date.now();
+    function markActive() {
+      lastActiveAt = Date.now();
+      writeStore('sessionStorage', LAST_ACTIVE_KEY, lastActiveAt);
+    }
+    function onUserActivity() {
+      // 휴대폰 화면이 꺼졌다 켜진 경우를 위해, 시간 갱신 전에 먼저 확인
+      if (currentProfile && !checkIdle()) markActive();
+    }
+    ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'scroll', 'input'].forEach(type =>
+      window.addEventListener(type, onUserActivity, { capture: true, passive: true })
+    );
+    setInterval(checkIdle, 5000);
+    document.addEventListener('visibilitychange', checkIdle);
+    window.addEventListener('pageshow', checkIdle);
+
+    // 로그아웃 시 화면에 남은 고객 정보를 모두 지움
+    function clearSessionScreen() {
+      ['adminModal', 'pwModal', 'detailModal', 'customerFormModal', 'appScreen'].forEach(id =>
+        document.getElementById(id).classList.add('hidden'));
+      closePolicyForm();
+      currentDetailCustomerId = null;
+      selectedProvince = null;
+      selectedDistrict = null;
+      document.getElementById('globalSearch').value = '';
+      document.getElementById('customerForm').reset();
+      ['customerListContainer', 'detailPoliciesList', 'pendingUsersList', 'approvedUsersList', 'expiryAlertList']
+        .forEach(id => { document.getElementById(id).innerHTML = ''; });
+      ['detailName', 'detailAddress', 'detailCeo', 'detailPhoneText', 'detailBizInfo', 'detailEmpInfo', 'detailMemo']
+        .forEach(id => { document.getElementById(id).textContent = '-'; });
+      ['loginPw', 'pwCurrent', 'pwNew', 'pwNew2'].forEach(id => { document.getElementById(id).value = ''; });
+      document.getElementById('authScreen').classList.remove('hidden');
+    }
+
     window.onSignedOut = () => {
       currentProfile = null;
       allUsers = [];
       customers = [];
+      writeStore('sessionStorage', LAST_ACTIVE_KEY, null);
+      clearSessionScreen();
+      if (idleLoggedOutMinutes) {
+        const err = document.getElementById('loginErrorMsg');
+        err.textContent = `${idleLoggedOutMinutes}분 동안 사용이 없어 자동 로그아웃되었습니다.`;
+        err.classList.remove('hidden');
+        idleLoggedOutMinutes = null;
+      }
       document.getElementById('bootScreen').classList.add('hidden');
       document.getElementById('appScreen').classList.add('hidden');
       document.getElementById('authScreen').classList.remove('hidden');
@@ -1010,7 +1121,11 @@
         return;
       }
 
+      if (idleLoggedOutMinutes) return;
       currentProfile = profile;
+      // 새로고침 직후라면 이전 사용 시간을 이어받아 확인
+      if (!readStore('sessionStorage', LAST_ACTIVE_KEY)) markActive();
+      if (checkIdle()) return;
       document.getElementById('authScreen').classList.add('hidden');
       document.getElementById('appScreen').classList.remove('hidden');
 
@@ -1297,8 +1412,13 @@
       e.preventDefault();
       const err = document.getElementById('loginErrorMsg');
       err.classList.add('hidden');
+      const id = document.getElementById('loginId').value.trim();
+      const pw = document.getElementById('loginPw').value;
+      writeStore('sessionStorage', LAST_ACTIVE_KEY, null);
       try {
-        await window.fb.login(document.getElementById('loginId').value, document.getElementById('loginPw').value);
+        await window.fb.login(id, pw);
+        writeStore('localStorage', SAVED_ID_KEY, document.getElementById('rememberId').checked ? id : null);
+        document.getElementById('loginPw').value = '';
       } catch (ex) {
         err.textContent = '아이디 또는 비밀번호를 확인해 주세요.';
         err.classList.remove('hidden');
@@ -1333,6 +1453,17 @@
     window.handleLogout = async () => {
       if (window.fb) await window.fb.logout();
     };
+
+    // 저장해 둔 아이디 채우기
+    (() => {
+      const savedId = readStore('localStorage', SAVED_ID_KEY);
+      if (!savedId) return;
+      document.getElementById('loginId').value = savedId;
+      document.getElementById('rememberId').checked = true;
+    })();
+    document.getElementById('rememberId').addEventListener('change', (e) => {
+      if (!e.target.checked) writeStore('localStorage', SAVED_ID_KEY, null);
+    });
 
     function initProvinceSelects() {
       const provSel = document.getElementById('custProvince');
@@ -1586,6 +1717,7 @@
       if (!currentProfile || currentProfile.role !== 'ADMIN') return;
       document.getElementById('adminTitleInput').value = crmSettings.title || '고객 지도 CRM';
       document.getElementById('adminNoticeInput').value = crmSettings.notice || '';
+      document.getElementById('adminIdleInput').value = crmSettings.idleMinutes;
       renderAdminLists();
       document.getElementById('adminModal').classList.remove('hidden');
     };
@@ -1804,7 +1936,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import {
-      getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
+      initializeAuth, browserSessionPersistence, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
       signOut, updatePassword, EmailAuthProvider, reauthenticateWithCredential
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
@@ -1823,7 +1955,8 @@
     };
 
     const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
+    // 브라우저(탭)를 닫으면 로그인이 풀리도록 설정 (자동 로그인 안 함)
+    const auth = initializeAuth(app, { persistence: browserSessionPersistence });
     const db = getFirestore(app);
 
     const EMAIL_DOMAIN = "@crm.local";
