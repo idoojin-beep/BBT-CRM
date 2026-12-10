@@ -668,12 +668,12 @@
         if (!isNational || !clone.geometry) return clone;
 
         if (code === '39') {
-          clone.geometry.coordinates = shiftCoords(clone.geometry.coordinates, 0.55, 0.95);
-        } else if (code === '37') {
-          const name = String(f.properties?.name || '');
-          if (name.includes('울릉') || code.startsWith('3743')) {
-            clone.geometry.coordinates = shiftCoords(clone.geometry.coordinates, -0.9, -0.1);
-          }
+          clone.geometry.coordinates = shiftCoords(clone.geometry.coordinates, 0, 0.4);
+        } else if (code === '37' && clone.geometry.type === 'MultiPolygon') {
+          // 경북 도형 중 울릉도·독도(동경 130도 이상)만 본토 가까이로 이동
+          clone.geometry.coordinates = clone.geometry.coordinates.map(poly =>
+            poly[0][0][0] > 130 ? shiftCoords(poly, -0.9, -0.1) : poly
+          );
         }
         return clone;
       });
@@ -684,8 +684,8 @@
       const notice = document.getElementById('mapStatusNotice');
       try {
         const [provRes, muniRes] = await Promise.all([
-          fetch('https://cdn.jsdelivr.net/npm/southkorea-maps@0.6.1/kostat/2018/json/skorea-provinces-2018-topo-simple.json'),
-          fetch('https://cdn.jsdelivr.net/npm/southkorea-maps@0.6.1/kostat/2018/json/skorea-municipalities-2018-topo-simple.json')
+          fetch('https://cdn.jsdelivr.net/gh/southkorea/southkorea-maps@fe65e05e549d04083e52f380a7e9166a8ea0a01e/kostat/2018/json/skorea-provinces-2018-topo-simple.json'),
+          fetch('https://cdn.jsdelivr.net/gh/southkorea/southkorea-maps@fe65e05e549d04083e52f380a7e9166a8ea0a01e/kostat/2018/json/skorea-municipalities-2018-topo-simple.json')
         ]);
         if (!provRes.ok || !muniRes.ok) throw new Error('HTTP error loading map topojson');
         const [provTopo, muniTopo] = await Promise.all([provRes.json(), muniRes.json()]);
@@ -693,6 +693,12 @@
         const muniObj = muniTopo.objects[Object.keys(muniTopo.objects)[0]];
         provinceFeatures = topojson.feature(provTopo, provObj).features;
         municipalityFeatures = topojson.feature(muniTopo, muniObj).features;
+        // 2018년 데이터 보정: 인천 남구 → 미추홀구, 군위군은 경북 → 대구
+        municipalityFeatures.forEach(f => {
+          const p = f.properties;
+          if (p.code.startsWith('23') && p.name === '남구') p.name = '미추홀구';
+          if (p.code === '37310') p.code = '22510';
+        });
         return true;
       } catch (err) {
         console.error('지도 경계 데이터 로드 실패:', err);
