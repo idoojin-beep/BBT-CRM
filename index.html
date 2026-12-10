@@ -665,6 +665,15 @@
           ...f,
           geometry: f.geometry ? { ...f.geometry, coordinates: shiftCoords(f.geometry.coordinates, 0, 0) } : null
         };
+        // 인천 상세 지도: 먼 서해 섬(백령·대청·연평)을 가까이 옮겨 시내가 크게 보이게 함
+        if (!isNational && code === '23320' && clone.geometry?.type === 'MultiPolygon') {
+          clone.geometry.coordinates = clone.geometry.coordinates.map(poly => {
+            const lon = poly[0][0][0];
+            if (lon < 125.2) return shiftCoords(poly, 1.25, -0.2);
+            if (lon < 125.9) return shiftCoords(poly, 0.35, 0);
+            return poly;
+          });
+        }
         if (!isNational || !clone.geometry) return clone;
 
         if (code === '39') {
@@ -699,6 +708,17 @@
           if (p.code.startsWith('23') && p.name === '남구') p.name = '미추홀구';
           if (p.code === '37310') p.code = '22510';
         });
+        // 일반구가 있는 시(수원·안양·성남·용인 등)는 시 하나로 합쳐서 표시
+        const groups = new Map();
+        muniObj.geometries.forEach(g => {
+          const name = g.properties.name.replace(/^(.+?시).+구$/, '$1');
+          const key = g.properties.code.slice(0, 2) + name;
+          if (!groups.has(key)) groups.set(key, { properties: { ...g.properties, name }, parts: [] });
+          groups.get(key).parts.push(g);
+        });
+        municipalityFeatures = [...groups.values()].map(({ properties, parts }) => ({
+          type: 'Feature', properties, geometry: topojson.merge(muniTopo, parts)
+        }));
         return true;
       } catch (err) {
         console.error('지도 경계 데이터 로드 실패:', err);
@@ -751,6 +771,7 @@
         });
 
       svg.call(d3ZoomBehavior);
+      svg.property('__zoom', d3.zoomIdentity); // 지역 이동 시 확대 상태 초기화
 
       mapGContainer.selectAll('path.pastel-region')
         .data(featuresToDraw)
@@ -794,6 +815,20 @@
           }
           return `translate(${cx},${cy})`;
         });
+
+      if (isNational) {
+        labelGroups
+          .style('pointer-events', 'auto')
+          .style('cursor', 'pointer')
+          .on('click', (_, d) => {
+            const prov = PROVINCES.find(p => p.code === String(d.properties?.code || ''));
+            if (prov) {
+              selectedProvince = prov;
+              selectedDistrict = null;
+              renderAll();
+            }
+          });
+      }
 
       labelGroups.append('text')
         .attr('text-anchor', 'middle')
