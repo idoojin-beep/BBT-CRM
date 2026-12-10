@@ -314,7 +314,7 @@
         </div>
 
         <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
-          <label for="adminIdleInput" class="block text-xs font-bold text-slate-700">자동 로그아웃 시간 (사용이 없을 때, 1~120분)</label>
+          <label for="adminIdleInput" class="block text-xs font-bold text-slate-700">구성원 자동 로그아웃 시간 (사용이 없을 때, 1~120분 · 관리자는 제외)</label>
           <div class="flex items-center gap-2">
             <input type="number" id="adminIdleInput" min="1" max="120" step="1"
               class="w-24 bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm" />
@@ -942,14 +942,14 @@
         if (isNational) {
           const prov = PROVINCES.find(p => p.code === String(d.properties?.code || ''));
           if (prov) {
-            count = customers.filter(c => {
+            count = getOwnerScopedCustomers().filter(c => {
               const cp = normalizeProvinceFromCustomer(c.province);
               return cp && cp.code === prov.code && (typeFilter === 'ALL' || c.type === typeFilter);
             }).length;
           }
         } else {
           const distName = d.properties?.name || '';
-          count = customers.filter(c => {
+          count = getOwnerScopedCustomers().filter(c => {
             const cp = normalizeProvinceFromCustomer(c.province);
             return cp && cp.code === selectedProvince.code && matchDistrict(c.district, distName) && (typeFilter === 'ALL' || c.type === typeFilter);
           }).length;
@@ -1060,7 +1060,8 @@
 
     // 마지막 사용 후 설정 시간이 지났으면 로그아웃 (true 반환)
     function checkIdle() {
-      if (!currentProfile) return false;
+      // 관리자는 자동 로그아웃하지 않음
+      if (!currentProfile || currentProfile.role === 'ADMIN') return false;
       const last = Number(readStore('sessionStorage', LAST_ACTIVE_KEY)) || lastActiveAt;
       if (Date.now() - last < crmSettings.idleMinutes * 60000) return false;
       idleLoggedOutMinutes = crmSettings.idleMinutes;
@@ -1254,6 +1255,13 @@
       return found ? found.name : (currentProfile && currentProfile.uid === ownerId ? currentProfile.name : '담당자');
     }
 
+    // 관리자가 구성원을 선택하면 그 구성원의 고객만, 아니면 전체
+    function getOwnerScopedCustomers() {
+      const uid = document.getElementById('adminOwnerFilter')?.value || 'ALL';
+      if (currentProfile?.role !== 'ADMIN' || uid === 'ALL') return customers;
+      return customers.filter(c => c.ownerId === uid);
+    }
+
     function getFilteredCustomers() {
       const q = (document.getElementById('globalSearch')?.value || '').trim().toLowerCase();
       const ownerFilter = document.getElementById('adminOwnerFilter')?.value || 'ALL';
@@ -1303,9 +1311,10 @@
       const countBadge = document.getElementById('listCountBadge');
       const sortSel = document.getElementById('sortSelect');
 
-      const corpCnt = customers.filter(c => c.type === 'CORP').length;
-      const indivCnt = customers.filter(c => c.type === 'INDIV').length;
-      document.getElementById('summaryStats').textContent = `전체 ${customers.length}건 · 법인 ${corpCnt} · 개인 ${indivCnt}`;
+      const scoped = getOwnerScopedCustomers();
+      const corpCnt = scoped.filter(c => c.type === 'CORP').length;
+      const indivCnt = scoped.filter(c => c.type === 'INDIV').length;
+      document.getElementById('summaryStats').textContent = `전체 ${scoped.length}건 · 법인 ${corpCnt} · 개인 ${indivCnt}`;
 
       const q = (document.getElementById('globalSearch')?.value || '').trim();
       const clearBtn = document.getElementById('clearSearchBtn');
