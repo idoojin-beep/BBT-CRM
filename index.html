@@ -161,6 +161,9 @@
           <button onclick="openCustomerModal()" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold px-3 py-2 rounded-lg transition">
             + 신규 고객
           </button>
+          <button onclick="openBulkModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-2 rounded-lg transition">
+            엑셀 등록
+          </button>
           <button id="adminManageBtn" onclick="openAdminModal()" class="hidden bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold px-3 py-2 rounded-lg transition items-center gap-1">
             <span>관리자 설정</span>
             <span id="pendingCountBadge" class="hidden bg-rose-600 text-white text-[10px] px-1.5 py-0.5 rounded-full">0</span>
@@ -339,6 +342,38 @@
         <div>
           <h4 class="font-bold text-slate-700 text-xs uppercase tracking-wider mb-2">승인된 구성원 (만료일 및 연장 관리)</h4>
           <div id="approvedUsersList" class="space-y-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 엑셀 일괄 등록 모달 -->
+  <div id="bulkModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+        <h3 class="font-bold text-base">엑셀 일괄 등록</h3>
+        <button onclick="closeBulkModal()" class="text-slate-400 hover:text-white text-lg">✕</button>
+      </div>
+      <div class="p-5 space-y-4 text-sm overflow-y-auto">
+        <div>
+          <div class="text-xs font-bold text-slate-700 mb-1.5">1. 양식 내려받아 작성</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="downloadTemplate('CORP')" class="text-xs font-semibold border border-indigo-300 bg-indigo-50 text-indigo-700 rounded-lg py-2">법인 양식 받기</button>
+            <button type="button" onclick="downloadTemplate('INDIV')" class="text-xs font-semibold border border-emerald-300 bg-emerald-50 text-emerald-700 rounded-lg py-2">개인 양식 받기</button>
+          </div>
+        </div>
+        <div id="bulkOwnerRow" class="hidden">
+          <label for="bulkOwner" class="block text-xs font-bold text-slate-700 mb-1">담당자 (관리자 전용)</label>
+          <select id="bulkOwner" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></select>
+        </div>
+        <div>
+          <label for="bulkFile" class="block text-xs font-bold text-slate-700 mb-1.5">2. 작성한 파일 선택</label>
+          <input type="file" id="bulkFile" accept=".xlsx,.xls,.csv" onchange="handleBulkFile(event)" class="w-full text-xs" />
+        </div>
+        <div id="bulkResult" class="text-xs space-y-1.5"></div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeBulkModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold">닫기</button>
+          <button type="button" id="bulkSubmitBtn" onclick="submitBulk()" class="hidden px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold">등록</button>
         </div>
       </div>
     </div>
@@ -1053,9 +1088,10 @@
 
     // 로그아웃 시 화면에 남은 고객 정보를 모두 지움
     function clearSessionScreen() {
-      ['adminModal', 'pwModal', 'detailModal', 'customerFormModal', 'appScreen'].forEach(id =>
+      ['adminModal', 'pwModal', 'detailModal', 'customerFormModal', 'bulkModal', 'appScreen'].forEach(id =>
         document.getElementById(id).classList.add('hidden'));
       closePolicyForm();
+      resetBulk();
       currentDetailCustomerId = null;
       selectedProvince = null;
       selectedDistrict = null;
@@ -1870,6 +1906,249 @@
         msg.textContent = '현재 비밀번호를 다시 확인해 주세요.';
         msg.className = 'text-xs rounded-lg p-2.5 font-medium bg-rose-50 text-rose-600 border border-rose-200';
       }
+    };
+
+    // ==========================================
+    // 엑셀 일괄 등록
+    // ==========================================
+    const BULK_MAX_ROWS = 500;
+    const BULK_COLUMNS = {
+      CORP: [['고객구분','type'], ['법인명*','name'], ['시·도*','province'], ['시·군·구*','district'], ['상세주소*','address'],
+             ['대표자','ceo'], ['휴대전화','phone'], ['사업자번호/업종','bizInfo'], ['임직원수','employees'], ['메모','memo']],
+      INDIV: [['고객구분','type'], ['성함*','name'], ['시·도*','province'], ['시·군·구*','district'], ['상세주소*','address'],
+              ['직업/비고','ceo'], ['휴대전화','phone'], ['메모','memo']]
+    };
+    let bulkItems = [];
+    let bulkBusy = false;
+    let xlsxLoading = null;
+
+    // 엑셀 라이브러리는 필요할 때만 불러옴
+    function loadXlsx() {
+      if (window.XLSX) return Promise.resolve();
+      if (!xlsxLoading) {
+        xlsxLoading = new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+          script.onload = resolve;
+          script.onerror = () => { xlsxLoading = null; script.remove(); reject(new Error('xlsx load failed')); };
+          document.head.appendChild(script);
+        });
+      }
+      return xlsxLoading;
+    }
+
+    function setBulkMessage(html) {
+      document.getElementById('bulkResult').innerHTML = html;
+    }
+
+    function resetBulk() {
+      bulkItems = [];
+      document.getElementById('bulkFile').value = '';
+      document.getElementById('bulkSubmitBtn').classList.add('hidden');
+      setBulkMessage('');
+    }
+
+    window.openBulkModal = () => {
+      if (!currentProfile) return;
+      resetBulk();
+      const isAdmin = currentProfile.role === 'ADMIN';
+      document.getElementById('bulkOwnerRow').classList.toggle('hidden', !isAdmin);
+      if (isAdmin) {
+        const sel = document.getElementById('bulkOwner');
+        sel.innerHTML = document.getElementById('custOwner').innerHTML;
+        const filtered = document.getElementById('adminOwnerFilter').value;
+        sel.value = filtered !== 'ALL' ? filtered : currentProfile.uid;
+      }
+      document.getElementById('bulkModal').classList.remove('hidden');
+    };
+
+    window.closeBulkModal = () => {
+      if (bulkBusy) return;
+      resetBulk();
+      document.getElementById('bulkModal').classList.add('hidden');
+    };
+
+    window.downloadTemplate = async (type) => {
+      try {
+        await loadXlsx();
+      } catch (_) {
+        alert('엑셀 기능을 불러오지 못했습니다. 네트워크 연결을 확인해 주세요.');
+        return;
+      }
+      const label = type === 'CORP' ? '법인' : '개인';
+      const headers = BULK_COLUMNS[type].map(([h]) => h);
+      const sheet = XLSX.utils.aoa_to_sheet([headers]);
+      sheet['!cols'] = headers.map(h => ({ wch: h.startsWith('상세주소') || h === '메모' ? 36 : 16 }));
+      const example = type === 'CORP'
+        ? ['법인', '㈜예시물류', '서울', '송파구', '서울시 송파구 올림픽로 300', '홍길동', '010-1234-5678', '물류업', 25, '']
+        : ['개인', '김예시', '경기', '안양시', '경기도 안양시 동안구 시민대로 1', '자영업', '010-1234-5678', ''];
+      const guide = XLSX.utils.aoa_to_sheet([
+        ['첫 번째 시트의 2행부터 입력해 주세요. * 표시는 필수입니다.'],
+        ['아래는 작성 예시이며 등록되지 않습니다.'],
+        headers,
+        example,
+        [],
+        ['시·도', '시·군·구'],
+        ...PROVINCES.map(p => [p.short, p.districts.join(', ')])
+      ]);
+      guide['!cols'] = headers.map(() => ({ wch: 18 }));
+      const book = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(book, sheet, `${label}고객`);
+      XLSX.utils.book_append_sheet(book, guide, '작성안내');
+      XLSX.writeFile(book, `고객등록양식_${label}.xlsx`);
+    };
+
+    const compact = (v) => String(v ?? '').replace(/[\s·.*]/g, '');
+
+    function findProvince(value) {
+      const v = compact(value);
+      const oldNames = { 강원도: '강원', 전라북도: '전북', 제주도: '제주' };
+      return PROVINCES.find(p => [p.name, p.short, p.key, p.short + '시', p.short + '도'].includes(v) || oldNames[v] === p.short) || null;
+    }
+
+    function findDistrict(prov, value) {
+      const v = compact(value);
+      if (!v) return null;
+      if (prov.code === '29') return prov.districts[0];
+      return prov.districts.find(d => d === v)
+        || prov.districts.find(d => ['시', '군', '구'].some(s => d === v + s))
+        || prov.districts.find(d => d.endsWith('시') && v.startsWith(d)) // 예: 안양시 동안구
+        || null;
+    }
+
+    const duplicateKey = (c) => [c.type, compact(c.name), compact(c.address)].join('|');
+
+    // 엑셀 표(2차원 배열)를 고객 데이터와 오류 목록으로 변환
+    function parseBulkRows(rows) {
+      const header = (rows[0] || []).map(compact);
+      const fileType = header.includes('법인명') ? 'CORP' : header.includes('성함') ? 'INDIV' : null;
+      if (!fileType) throw new Error('header');
+      const columns = BULK_COLUMNS[fileType].map(([h, key]) => [header.indexOf(compact(h)), key, compact(h)]);
+      const missing = columns.filter(([i, key]) => i < 0 && ['name', 'province', 'district', 'address'].includes(key));
+      if (missing.length) throw new Error('header');
+
+      const items = [];
+      const errors = [];
+      const seen = new Set(customers.map(duplicateKey));
+      let duplicates = 0;
+
+      rows.slice(1).forEach((row, n) => {
+        if (!row.some(cell => String(cell ?? '').trim())) return;
+        const raw = {};
+        columns.forEach(([i, key]) => { raw[key] = i < 0 ? '' : row[i] ?? ''; });
+        const text = (key, max) => String(raw[key] ?? '').trim().slice(0, max);
+
+        const problems = [];
+        const typeText = compact(raw.type);
+        const expected = fileType === 'CORP' ? '법인' : '개인';
+        if (typeText && !typeText.startsWith(expected)) problems.push(`고객구분은 '${expected}'이어야 합니다`);
+        const name = text('name', 100);
+        const address = text('address', 300);
+        const prov = findProvince(raw.province);
+        const district = prov ? findDistrict(prov, raw.district) : null;
+        if (!name) problems.push(fileType === 'CORP' ? '법인명 없음' : '성함 없음');
+        if (!prov) problems.push(`시·도 확인 필요(${text('province', 20) || '빈칸'})`);
+        else if (!district) problems.push(`시·군·구 확인 필요(${text('district', 20) || '빈칸'})`);
+        if (!address) problems.push('상세주소 없음');
+
+        // 엑셀이 전화번호를 숫자로 바꿔 맨 앞 0이 사라진 경우 복원
+        let phone = text('phone', 50);
+        if (typeof raw.phone === 'number' && phone.length >= 9) phone = '0' + phone;
+        if (/^01\d{8,9}$/.test(phone)) phone = phone.replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3');
+
+        let employees = null;
+        const empText = text('employees', 20).replace(/[,명\s]/g, '');
+        if (fileType === 'CORP' && empText) {
+          employees = Number(empText);
+          if (!Number.isInteger(employees) || employees < 0) problems.push('임직원수는 숫자만 입력');
+        }
+
+        if (problems.length) {
+          errors.push(`${n + 2}행: ${problems.join(', ')}`);
+          return;
+        }
+        const item = {
+          type: fileType, name, province: prov.key, district, address,
+          ceo: text('ceo', 100), phone,
+          bizInfo: fileType === 'CORP' ? text('bizInfo', 100) : '',
+          employees, memo: text('memo', 3000)
+        };
+        const key = duplicateKey(item);
+        if (seen.has(key)) { duplicates++; return; }
+        seen.add(key);
+        items.push(item);
+      });
+      return { fileType, items, errors, duplicates };
+    }
+
+    window.handleBulkFile = async (e) => {
+      const file = e.target.files?.[0];
+      bulkItems = [];
+      document.getElementById('bulkSubmitBtn').classList.add('hidden');
+      if (!file) return;
+      setBulkMessage('파일을 확인하는 중...');
+      try {
+        await loadXlsx();
+        const book = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+        const rows = XLSX.utils.sheet_to_json(book.Sheets[book.SheetNames[0]], { header: 1, defval: '', blankrows: true });
+        if (!currentProfile) return;
+        const { fileType, items, errors, duplicates } = parseBulkRows(rows);
+        if (items.length + errors.length + duplicates > BULK_MAX_ROWS) {
+          setBulkMessage(`<p class="text-rose-600">한 번에 ${BULK_MAX_ROWS}건까지 등록할 수 있습니다. 파일을 나눠 주세요.</p>`);
+          return;
+        }
+        bulkItems = items;
+        const regions = {};
+        items.forEach(c => {
+          const key = `${normalizeProvinceFromCustomer(c.province).short} ${c.district}`;
+          regions[key] = (regions[key] || 0) + 1;
+        });
+        setBulkMessage(`
+          <p class="font-bold text-slate-800">${fileType === 'CORP' ? '법인' : '개인'} 고객 · 등록 가능 ${items.length}건 · 중복 제외 ${duplicates}건 · 오류 ${errors.length}건</p>
+          ${items.length ? `<p class="text-slate-600">지역: ${Object.entries(regions).map(([k, v]) => `${escapeHtml(k)} ${v}건`).join(', ')}</p>` : ''}
+          ${errors.length ? `<ul class="text-rose-600 list-disc pl-4 max-h-32 overflow-y-auto">${errors.map(m => `<li>${escapeHtml(m)}</li>`).join('')}</ul>` : ''}
+        `);
+        const btn = document.getElementById('bulkSubmitBtn');
+        btn.textContent = `${items.length}건 등록`;
+        btn.classList.toggle('hidden', !items.length);
+      } catch (err) {
+        console.error('엑셀 읽기 실패:', err);
+        setBulkMessage(`<p class="text-rose-600">${err.message === 'header'
+          ? '첫 번째 시트의 1행 제목이 양식과 다릅니다. 양식을 내려받아 작성해 주세요.'
+          : '파일을 읽지 못했습니다. 엑셀 파일과 네트워크 연결을 확인해 주세요.'}</p>`);
+      }
+    };
+
+    window.submitBulk = async () => {
+      if (bulkBusy || !bulkItems.length || !currentProfile) return;
+      const ownerId = currentProfile.role === 'ADMIN'
+        ? (document.getElementById('bulkOwner').value || currentProfile.uid)
+        : currentProfile.uid;
+      const items = bulkItems;
+      const stamp = Date.now();
+      const btn = document.getElementById('bulkSubmitBtn');
+      bulkBusy = true;
+      btn.disabled = true;
+      let done = 0;
+      let failed = 0;
+      for (let i = 0; i < items.length && currentProfile; i += 20) {
+        const results = await Promise.allSettled(items.slice(i, i + 20).map((item, j) =>
+          window.fb.upsertCustomer({
+            ...item, ownerId, policies: [],
+            id: `cust_${stamp}_${i + j}`,
+            createdAt: new Date().toISOString()
+          })
+        ));
+        done += results.filter(r => r.status === 'fulfilled').length;
+        failed += results.filter(r => r.status === 'rejected').length;
+        markActive();
+        btn.textContent = `등록 중... ${done}/${items.length}`;
+      }
+      bulkBusy = false;
+      btn.disabled = false;
+      resetBulk();
+      setBulkMessage(`<p class="font-bold text-emerald-700">${done}건을 등록했습니다.</p>${failed
+        ? `<p class="text-rose-600">${failed}건은 저장하지 못했습니다. 같은 파일을 다시 선택하면 빠진 고객만 등록합니다.</p>` : ''}`);
     };
 
     // 상단에서 선택한 담당자 (전체 구성원이면 null)
