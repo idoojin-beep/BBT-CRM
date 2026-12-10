@@ -154,15 +154,15 @@
         </div>
 
         <div class="flex items-center gap-1.5 flex-wrap">
-          <button onclick="openCustomerModal()" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold px-3 py-2 rounded-lg transition">
+          <button onclick="openCustomerModal()" data-admin-only class="hidden bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold px-3 py-2 rounded-lg transition">
             + 신규 고객
           </button>
           <button id="adminManageBtn" onclick="openAdminModal()" class="hidden bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold px-3 py-2 rounded-lg transition items-center gap-1">
             <span>관리자 설정</span>
             <span id="pendingCountBadge" class="hidden bg-rose-600 text-white text-[10px] px-1.5 py-0.5 rounded-full">0</span>
           </button>
-          <button onclick="exportData()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs px-2.5 py-2 rounded-lg border border-slate-700 transition">백업</button>
-          <label class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs px-2.5 py-2 rounded-lg border border-slate-700 transition cursor-pointer">
+          <button onclick="exportData()" data-admin-only class="hidden bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs px-2.5 py-2 rounded-lg border border-slate-700 transition">백업</button>
+          <label data-admin-only class="hidden bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs px-2.5 py-2 rounded-lg border border-slate-700 transition cursor-pointer">
             복원
             <input type="file" accept=".json" onchange="importData(event)" class="hidden" />
           </label>
@@ -812,7 +812,11 @@
             const code = String(d.properties?.code || '');
             if (code === '31') { cx += 14; cy += 18; }
             if (code === '23') { cx -= 14; }
+            if (code === '34') { cx -= 9; }
           }
+          // 겹치는 이름 위치 조정 (부산 서구, 경기 의왕시)
+          if (d.properties?.code === '21020') cx -= 7;
+          if (d.properties?.code === '31170') { cx += 9; cy -= 6; }
           return `translate(${cx},${cy})`;
         });
 
@@ -837,9 +841,11 @@
         .text((d) => {
           if (isNational) {
             const prov = PROVINCES.find(p => p.code === String(d.properties?.code || ''));
-            return prov ? prov.short : (d.properties?.name || '');
+            if (!prov) return d.properties?.name || '';
+            if (prov.name.endsWith('시')) return prov.short + '시';
+            return ['충북','충남','전남','경북','경남'].includes(prov.short) ? prov.name : prov.short + '도';
           }
-          return (d.properties?.name || '').replace(/(시|군|구)$/, '');
+          return d.properties?.name || '';
         });
 
       labelGroups.each(function (d) {
@@ -998,6 +1004,8 @@
       const adminBtn = document.getElementById('adminManageBtn');
       const ownerFilter = document.getElementById('adminOwnerFilter');
       const ownerRow = document.getElementById('ownerRow');
+      // 신규 고객 · 백업 · 복원 버튼은 관리자에게만 표시
+      document.querySelectorAll('[data-admin-only]').forEach(el => el.classList.toggle('hidden', !isAdmin));
       if (isAdmin) {
         adminBtn.classList.remove('hidden');
         adminBtn.classList.add('inline-flex');
@@ -1330,6 +1338,7 @@
     };
 
     window.openCustomerModal = (custId = null) => {
+      if (!custId && currentProfile?.role !== 'ADMIN') return;
       initProvinceSelects();
       const form = document.getElementById('customerForm');
       form.reset();
@@ -1680,40 +1689,61 @@
       }
     };
 
+    // 상단에서 선택한 담당자 (전체 구성원이면 null)
+    function getBackupTarget() {
+      const uid = document.getElementById('adminOwnerFilter').value;
+      return uid && uid !== 'ALL' ? { uid, name: getOwnerName(uid) } : null;
+    }
+
     window.exportData = () => {
-      const blob = new Blob([JSON.stringify({ settings: crmSettings, customers }, null, 2)], { type: 'application/json' });
+      if (currentProfile?.role !== 'ADMIN') return;
+      const target = getBackupTarget();
+      const data = target
+        ? { owner: target, customers: customers.filter(c => c.ownerId === target.uid) }
+        : { settings: crmSettings, customers };
+      if (!confirm(`${target ? target.name + ' 담당' : '전체'} 고객 ${data.customers.length}건을 백업할까요?`)) return;
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `crm_backup_${getTodayStr()}.json`;
+      a.download = `crm_backup_${target ? target.name + '_' : ''}${getTodayStr()}.json`;
       a.click();
       URL.revokeObjectURL(url);
     };
 
     window.importData = async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
+      const input = e.target;
+      const file = input.files?.[0];
+      if (!file || currentProfile?.role !== 'ADMIN') return;
       try {
-        const text = await file.text();
-        const parsed = JSON.parse(text);
-        if (parsed.settings && currentProfile?.role === 'ADMIN' && window.fb?.saveSettings) {
-          await window.fb.saveSettings({
-            title: parsed.settings.title || crmSettings.title,
-            notice: parsed.settings.notice ?? crmSettings.notice
-          });
+        const parsed = JSON.parse(await file.text());
+        if (!Array.isArray(parsed.customers)) throw new Error('no customers');
+        const target = getBackupTarget();
+        let items = parsed.customers.filter(c => c && c.id && c.name);
+        if (target) {
+          // 선택한 담당자의 고객만 복원. 지금 다른 담당자에게 넘어간 고객은 건드리지 않음
+          items = items.filter(c => c.ownerId === target.uid &&
+            !customers.some(x => x.id === c.id && x.ownerId !== target.uid));
         }
-        if (Array.isArray(parsed.customers) && window.fb?.upsertCustomer) {
-          for (const item of parsed.customers) {
-            if (item && item.id && item.name) {
-              await window.fb.upsertCustomer({ ...item, ownerId: currentProfile.role === 'ADMIN' ? (item.ownerId || currentProfile.uid) : currentProfile.uid });
-            }
+        if (!items.length) {
+          alert('복원할 고객이 없습니다. 선택한 담당자와 백업 파일을 확인해 주세요.');
+        } else if (confirm(`${target ? target.name + ' 담당' : '전체'} 고객 ${items.length}건을 복원할까요?\n같은 고객은 백업 파일의 내용으로 덮어씁니다.`)) {
+          if (!target && parsed.settings) {
+            await window.fb.saveSettings({
+              title: parsed.settings.title || crmSettings.title,
+              notice: parsed.settings.notice ?? crmSettings.notice
+            });
           }
+          for (const item of items) {
+            await window.fb.upsertCustomer({ ...item, ownerId: item.ownerId || currentProfile.uid });
+          }
+          alert(`고객 ${items.length}건을 복원했습니다.`);
         }
-        alert('백업 데이터를 불러왔습니다.');
-      } catch (_) {
-        alert('올바른 JSON 백업 파일이 아닙니다.');
+      } catch (err) {
+        console.error('복원 실패:', err);
+        alert('복원하지 못했습니다. 백업 파일과 네트워크 상태를 확인해 주세요.');
       }
-      e.target.value = '';
+      input.value = '';
     };
   </script>
 
