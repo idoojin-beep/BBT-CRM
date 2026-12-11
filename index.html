@@ -1637,7 +1637,10 @@
           const [y, m, d] = exp.split("-").map(Number);
           if (y === calYear && m === calMonth + 1) {
             const product = [p.insurer, p.name].filter(Boolean).join(" ");
-            add(d, { kind: "expiry", id: c.id, label: c.name, detail: `만기 ${product}`.trim() });
+            // 차량번호는 좁은 화면에서도 잘리지 않도록 앞쪽에 표시
+            const isPlate = /^([가-힣]{2})?\s*\d{2,3}\s*[가-힣]\s*\d{4}$/.test(String(p.number || "").trim());
+            const car = p.number && (p.numberType === "CAR" || isPlate) ? `[${p.number}] ` : "";
+            add(d, { kind: "expiry", id: c.id, label: c.name, detail: `만기 ${car}${product}`.trim() });
           }
         });
       });
