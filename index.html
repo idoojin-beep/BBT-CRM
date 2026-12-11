@@ -169,6 +169,16 @@
       </div>
     </header>
 
+    <div id="noticeBanner" class="hidden max-w-7xl w-full mx-auto px-4 pt-4">
+      <div class="bg-amber-50 border border-amber-300 rounded-2xl p-4 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="font-bold text-amber-900 text-sm">📢 공지사항</h2>
+          <button type="button" onclick="closeNoticeBanner()" aria-label="공지 닫기" class="text-amber-800 hover:text-amber-950 text-lg px-1">✕</button>
+        </div>
+        <div id="noticeBannerList" class="divide-y divide-amber-200 max-h-[240px] overflow-y-auto"></div>
+      </div>
+    </div>
+
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
       <section class="lg:col-span-6 bg-white rounded-2xl border border-slate-200/90 shadow-sm p-3 flex flex-col">
         <div class="flex items-center justify-between mb-3 pb-2.5 border-b border-slate-100">
@@ -419,11 +429,15 @@
       </div>
       <div class="p-5 overflow-y-auto space-y-3 text-sm">
         <ol class="list-decimal pl-5 text-xs text-slate-600 space-y-1 leading-relaxed">
-          <li>양식을 내려받아 한 줄에 한 고객씩 입력하세요. (필수: 고객구분, 고객명, 시·도, 시·군·구, 상세주소)</li>
+          <li>양식을 내려받아 한 줄에 한 고객씩 입력하세요. (필수: 법인명 또는 고객명, 시·도, 시·군·구, 상세주소)</li>
           <li>한 고객의 보험이 여러 건이면 같은 고객 정보를 반복하고 보험 칸만 다르게 적으세요.</li>
           <li>작성한 파일을 선택하면 등록할 건수를 먼저 확인합니다.</li>
         </ol>
-        <button type="button" onclick="downloadExcelTemplate()" class="w-full border border-slate-300 rounded-lg py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">① 엑셀 양식 내려받기</button>
+        <p class="text-xs font-semibold text-slate-700">① 엑셀 양식 내려받기</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="downloadExcelTemplate('CORP')" class="border border-blue-300 bg-blue-50 rounded-lg py-2 text-xs font-semibold text-blue-700 hover:bg-blue-100">법인고객 양식</button>
+          <button type="button" onclick="downloadExcelTemplate('INDIV')" class="border border-emerald-300 bg-emerald-50 rounded-lg py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-100">개인고객 양식</button>
+        </div>
         <label class="block w-full text-center rounded-lg py-2 text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">
           ② 작성한 엑셀 파일 선택
           <input type="file" accept=".xlsx,.xls" onchange="importExcel(event)" class="hidden" />
@@ -659,6 +673,7 @@
           (err) => { console.error("Customers sync error:", err); window.onSyncError("고객 데이터를 불러올 권한이 없거나 연결에 실패했습니다."); }
         ));
 
+        window.closeNoticeBanner();
         window.setNotices([], false);
         unsubs.push(onSnapshot(collection(db, "notices"),
           (snap) => window.setNotices(snap.docs.map(d => d.data()), false),
@@ -1673,8 +1688,12 @@
     }
 
     /* ---------- 엑셀 일괄 등록 ---------- */
-    const EXCEL_HEADERS = ["고객구분", "고객명", "시·도", "시·군·구", "상세주소", "대표자", "연락처", "생년월일",
-      "사업자번호/업종", "임직원수", "메모", "보험사", "상품명", "번호구분", "증권/차량번호", "보험료", "만기일"];
+    const POLICY_HEADERS = ["보험사", "상품명", "번호구분", "증권/차량번호", "보험료", "만기일"];
+    const TEMPLATE_HEADERS = {
+      CORP: ["법인명", "시·도", "시·군·구", "상세주소", "대표자", "대표자생년월일", "연락처", "사업자번호/업종", "임직원수", "메모", ...POLICY_HEADERS],
+      INDIV: ["고객명", "생년월일", "연락처", "시·도", "시·군·구", "상세주소", "메모", ...POLICY_HEADERS]
+    };
+    const EXCEL_HEADERS = [...new Set(["고객구분", ...TEMPLATE_HEADERS.CORP, ...TEMPLATE_HEADERS.INDIV])];
 
     function openExcelModal() {
       document.getElementById("excelResult").textContent = "";
@@ -1688,15 +1707,24 @@
       return false;
     }
 
-    function downloadExcelTemplate() {
+    function downloadExcelTemplate(type) {
       if (!excelReady()) return;
-      const sample = ["개인", "(예시)홍길동", "서울특별시", "송파구", "올림픽로 300", "", "010-1234-5678", "1980-05-05",
-        "", "", "이 예시 줄은 지우고 입력하세요", "삼성화재", "자동차보험", "차량번호", "12가3456", "연 80만원", "2027-03-31"];
-      const sheet = XLSX.utils.aoa_to_sheet([EXCEL_HEADERS, sample]);
-      sheet["!cols"] = EXCEL_HEADERS.map(h => ({ wch: h === "상세주소" || h === "메모" ? 30 : 15 }));
+      const isCorp = type === "CORP";
+      const headers = TEMPLATE_HEADERS[type];
+      const sample = {
+        "법인명": "(예시)㈜한국물류", "고객명": "(예시)홍길동", "시·도": "서울특별시", "시·군·구": "송파구", "상세주소": "올림픽로 300",
+        "대표자": "홍길동", "대표자생년월일": "1970-03-15", "생년월일": "1980-05-05",
+        "연락처": isCorp ? "02-123-4567" : "010-1234-5678", "사업자번호/업종": "물류업", "임직원수": "25",
+        "메모": "이 예시 줄은 지우고 입력하세요", "보험사": "삼성화재", "상품명": isCorp ? "재산종합보험" : "자동차보험",
+        "번호구분": isCorp ? "증권번호" : "차량번호", "증권/차량번호": isCorp ? "123456789" : "12가3456",
+        "보험료": "연 80만원", "만기일": "2027-03-31"
+      };
+      const sheet = XLSX.utils.aoa_to_sheet([headers, headers.map(h => sample[h])]);
+      sheet["!cols"] = headers.map(h => ({ wch: h === "상세주소" || h === "메모" ? 30 : 16 }));
       const book = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(book, sheet, "고객등록");
-      XLSX.writeFile(book, "고객일괄등록_양식.xlsx");
+      const label = isCorp ? "법인고객" : "개인고객";
+      XLSX.utils.book_append_sheet(book, sheet, label);
+      XLSX.writeFile(book, `${label}_일괄등록_양식.xlsx`);
     }
 
     // 엑셀 날짜(숫자) 또는 1980-5-5, 1980.05.05, 19800505 → YYYY-MM-DD (잘못되면 null)
@@ -1734,8 +1762,15 @@
       rows.forEach((raw, i) => {
         const row = {};
         Object.keys(raw).forEach(k => { row[k.replace(/[\s*]/g, "")] = raw[k]; });
+        // 법인 양식(법인명 열) / 개인 양식(고객명 열)을 열 이름으로 구분
+        const sheetType = "법인명" in row ? "법인" : "개인";
+        if (!String(row["고객구분"] ?? "").trim() && EXCEL_HEADERS.some(h => String(row[h] ?? "").trim())) row["고객구분"] = sheetType;
+        if ("법인명" in row) {
+          row["고객명"] = row["법인명"];
+          row["생년월일"] = row["대표자생년월일"];
+        }
         const get = (h, n = 100) => String(row[h] ?? "").trim().slice(0, n);
-        if (EXCEL_HEADERS.every(h => get(h) === "")) return;
+        if (EXCEL_HEADERS.every(h => h === "고객구분" || get(h) === "")) return;
         const fail = msg => errors.push(`${(raw.__rowNum__ ?? i + 1) + 1}행: ${msg}`);
 
         const name = get("고객명");
@@ -1749,7 +1784,7 @@
         const expiry = excelDate(row["만기일"]);
 
         if (!type) return fail("고객구분은 '법인' 또는 '개인'으로 적어주세요.");
-        if (!name) return fail("고객명이 비어 있습니다.");
+        if (!name) return fail("법인명 또는 고객명이 비어 있습니다.");
         if (!province) return fail("시·도를 확인해 주세요.");
         if (!KOREA_REGIONS[province].includes(district)) return fail(`시·군·구를 확인해 주세요. (${district || "빈칸"})`);
         if (!address) return fail("상세주소가 비어 있습니다.");
@@ -1821,9 +1856,18 @@
       renderNotices();
     };
 
+    function closeNoticeBanner() { document.getElementById("noticeBanner").classList.add("hidden"); }
+
     function openNoticeModal() {
-      document.getElementById("noticeForm").classList.toggle("hidden", currentUser?.role !== "ADMIN");
       renderNotices();
+      // 구성원: 화면 상단 배너로 확인만 / 관리자: 등록·삭제 창
+      if (currentUser?.role !== "ADMIN") {
+        const banner = document.getElementById("noticeBanner");
+        banner.classList.toggle("hidden");
+        if (!banner.classList.contains("hidden")) window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+      document.getElementById("noticeForm").classList.remove("hidden");
       document.getElementById("noticeModal").classList.remove("hidden");
     }
     function closeNoticeModal() { document.getElementById("noticeModal").classList.add("hidden"); }
@@ -1842,6 +1886,13 @@
           <p class="text-[11px] text-slate-400">${new Date(Number(n.createdAt) || 0).toLocaleDateString("ko-KR")}</p>
           ${n.body ? `<p class="mt-1.5 text-xs text-slate-700 whitespace-pre-line break-all leading-relaxed">${escapeHtml(n.body)}</p>` : ""}
         </article>`).join("") || `<p class="text-xs text-slate-400 text-center py-4">${empty}</p>`;
+
+      document.getElementById("noticeBannerList").innerHTML = notices.map(n => `
+        <div class="py-2">
+          <p class="text-sm font-bold text-slate-900 break-all">${escapeHtml(n.title)}
+            <span class="ml-1 text-[11px] font-normal text-slate-500">${new Date(Number(n.createdAt) || 0).toLocaleDateString("ko-KR")}</span></p>
+          ${n.body ? `<p class="mt-0.5 text-xs text-slate-700 whitespace-pre-line break-all leading-relaxed">${escapeHtml(n.body)}</p>` : ""}
+        </div>`).join("") || `<p class="text-xs text-slate-500 py-2">${empty}</p>`;
     }
 
     async function saveNotice(e) {
