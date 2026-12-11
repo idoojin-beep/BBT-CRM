@@ -1548,13 +1548,13 @@
     }
     function selectDay(day) { calDay = calDay === day ? null : day; renderCalendar(); }
 
-    // 현재 달의 일자별 일정. 지역·구분·검색 조건을 그대로 따릅니다.
+    // 현재 달의 일자별 일정. 선택한 지역과 상관없이 전체를 표시합니다. (법인/개인·검색 조건은 적용)
     function getMonthEvents() {
       const events = {};
       const lastDay = new Date(calYear, calMonth + 1, 0).getDate();
       const add = (day, ev) => (events[day] = events[day] || []).push(ev);
 
-      getFilteredCustomers(false).forEach(c => {
+      getFilteredCustomers(true).forEach(c => {
         const birth = safeDate(c.birthDate);
         if (birth) {
           const [y, m, d] = birth.split("-").map(Number);
