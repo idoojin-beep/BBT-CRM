@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>전국 지도 기반 법인·개인 고객 CRM</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <style>
@@ -141,6 +142,7 @@
             <span>구성원 관리</span>
             <span id="pendingCountBadge" class="hidden bg-rose-600 text-white text-[10px] px-1.5 py-0.5 rounded-full">0</span>
           </button>
+          <button type="button" onclick="openExcelModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-2 rounded-lg transition">엑셀 등록</button>
           <button onclick="exportData()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs px-2.5 py-2 rounded-lg border border-slate-700 transition">백업</button>
           <label class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs px-2.5 py-2 rounded-lg border border-slate-700 transition cursor-pointer">
             복원
@@ -154,6 +156,7 @@
       <div class="bg-slate-800/80 border-t border-slate-700/70">
         <div class="max-w-7xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div class="flex items-center gap-1.5 flex-wrap">
+            <button type="button" onclick="openNoticeModal()" class="px-3 py-1 rounded-full font-medium transition bg-amber-400 text-slate-900 hover:bg-amber-300">📢 공지사항 <span id="noticeCount" class="hidden font-bold"></span></button>
             <button onclick="setTypeFilter('ALL')" id="filter-ALL" class="px-3 py-1 rounded-full font-medium transition bg-blue-600 text-white">전체</button>
             <button onclick="setTypeFilter('CORP')" id="filter-CORP" class="px-3 py-1 rounded-full font-medium transition bg-slate-700 text-slate-300 hover:bg-slate-600">법인</button>
             <button onclick="setTypeFilter('INDIV')" id="filter-INDIV" class="px-3 py-1 rounded-full font-medium transition bg-slate-700 text-slate-300 hover:bg-slate-600">개인</button>
@@ -407,6 +410,47 @@
     </div>
   </div>
 
+  <!-- 엑셀 일괄 등록 -->
+  <div id="excelModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-3">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+        <h3 class="font-bold text-base">엑셀로 고객 일괄 등록</h3>
+        <button type="button" onclick="closeExcelModal()" aria-label="닫기" class="text-slate-400 hover:text-white text-lg">✕</button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-3 text-sm">
+        <ol class="list-decimal pl-5 text-xs text-slate-600 space-y-1 leading-relaxed">
+          <li>양식을 내려받아 한 줄에 한 고객씩 입력하세요. (필수: 고객구분, 고객명, 시·도, 시·군·구, 상세주소)</li>
+          <li>한 고객의 보험이 여러 건이면 같은 고객 정보를 반복하고 보험 칸만 다르게 적으세요.</li>
+          <li>작성한 파일을 선택하면 등록할 건수를 먼저 확인합니다.</li>
+        </ol>
+        <button type="button" onclick="downloadExcelTemplate()" class="w-full border border-slate-300 rounded-lg py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">① 엑셀 양식 내려받기</button>
+        <label class="block w-full text-center rounded-lg py-2 text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">
+          ② 작성한 엑셀 파일 선택
+          <input type="file" accept=".xlsx,.xls" onchange="importExcel(event)" class="hidden" />
+        </label>
+        <div id="excelResult" class="text-xs text-slate-700 whitespace-pre-line leading-relaxed"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 공지사항 -->
+  <div id="noticeModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-3">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+        <h3 class="font-bold text-base">📢 공지사항</h3>
+        <button type="button" onclick="closeNoticeModal()" aria-label="닫기" class="text-slate-400 hover:text-white text-lg">✕</button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4 text-sm">
+        <form id="noticeForm" onsubmit="saveNotice(event)" class="hidden space-y-2 bg-amber-50 border border-amber-200 rounded-xl p-3">
+          <input type="text" id="noticeTitle" required maxlength="100" placeholder="제목" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          <textarea id="noticeBody" rows="3" maxlength="3000" placeholder="내용" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm"></textarea>
+          <div class="flex justify-end"><button type="submit" class="px-4 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold">공지 등록</button></div>
+        </form>
+        <div id="noticeList" class="space-y-2.5"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==========================================
        5. 고객 등록/수정 모달
        ========================================== -->
@@ -615,6 +659,12 @@
           (err) => { console.error("Customers sync error:", err); window.onSyncError("고객 데이터를 불러올 권한이 없거나 연결에 실패했습니다."); }
         ));
 
+        window.setNotices([], false);
+        unsubs.push(onSnapshot(collection(db, "notices"),
+          (snap) => window.setNotices(snap.docs.map(d => d.data()), false),
+          (err) => { console.error("Notices sync error:", err); window.setNotices([], true); }
+        ));
+
         if (isAdmin) {
           unsubs.push(onSnapshot(collection(db, "users"),
             (snap) => window.setUsersFromCloud(snap.docs.map(d => d.data())),
@@ -623,6 +673,8 @@
         }
       },
 
+      setNotice: (n) => setDoc(doc(db, "notices", n.id), n),
+      deleteNotice: (id) => deleteDoc(doc(db, "notices", id)),
       approveUser: (uid) => updateDoc(doc(db, "users", uid), { status: "APPROVED" }),
       deleteUser: (uid) => deleteDoc(doc(db, "users", uid)),
       setCustomer: (c) => setDoc(doc(db, "customers", c.id), c),
@@ -1618,6 +1670,196 @@
       document.getElementById("calAllBtn").classList.toggle("hidden", !calDay);
       document.getElementById("calList").innerHTML = rows.join("") ||
         '<p class="text-xs text-slate-400 py-2 text-center">표시할 생일·만기 일정이 없습니다.</p>';
+    }
+
+    /* ---------- 엑셀 일괄 등록 ---------- */
+    const EXCEL_HEADERS = ["고객구분", "고객명", "시·도", "시·군·구", "상세주소", "대표자", "연락처", "생년월일",
+      "사업자번호/업종", "임직원수", "메모", "보험사", "상품명", "번호구분", "증권/차량번호", "보험료", "만기일"];
+
+    function openExcelModal() {
+      document.getElementById("excelResult").textContent = "";
+      document.getElementById("excelModal").classList.remove("hidden");
+    }
+    function closeExcelModal() { document.getElementById("excelModal").classList.add("hidden"); }
+
+    function excelReady() {
+      if (window.XLSX) return true;
+      alert("엑셀 기능을 불러오지 못했습니다. 네트워크를 확인한 뒤 새로고침해 주세요.");
+      return false;
+    }
+
+    function downloadExcelTemplate() {
+      if (!excelReady()) return;
+      const sample = ["개인", "(예시)홍길동", "서울특별시", "송파구", "올림픽로 300", "", "010-1234-5678", "1980-05-05",
+        "", "", "이 예시 줄은 지우고 입력하세요", "삼성화재", "자동차보험", "차량번호", "12가3456", "연 80만원", "2027-03-31"];
+      const sheet = XLSX.utils.aoa_to_sheet([EXCEL_HEADERS, sample]);
+      sheet["!cols"] = EXCEL_HEADERS.map(h => ({ wch: h === "상세주소" || h === "메모" ? 30 : 15 }));
+      const book = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(book, sheet, "고객등록");
+      XLSX.writeFile(book, "고객일괄등록_양식.xlsx");
+    }
+
+    // 엑셀 날짜(숫자) 또는 1980-5-5, 1980.05.05, 19800505 → YYYY-MM-DD (잘못되면 null)
+    function excelDate(v) {
+      if (v === "" || v === undefined || v === null) return "";
+      let y, m, d;
+      if (typeof v === "number" && v < 100000) {
+        const p = XLSX.SSF.parse_date_code(v);
+        if (!p) return null;
+        ({ y, m, d } = p);
+      } else {
+        const t = String(v).trim();
+        const match = t.match(/^(\d{4})(\d{2})(\d{2})$/) || t.match(/^(\d{4})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})\s*[.일]?$/);
+        if (!match) return null;
+        [y, m, d] = match.slice(1).map(Number);
+      }
+      const date = new Date(y, m - 1, d);
+      if (date.getFullYear() !== y || date.getMonth() !== m - 1 || date.getDate() !== d) return null;
+      return `${y}-${pad2(m)}-${pad2(d)}`;
+    }
+
+    function matchProvince(v) {
+      const alias = { "충북": "충청북도", "충남": "충청남도", "전북": "전북특별자치도", "전남": "전라남도", "경북": "경상북도", "경남": "경상남도" };
+      const t = alias[v] || PROV_NAME_MAP[v] || v;
+      if (!t) return "";
+      return Object.keys(KOREA_REGIONS).find(p => p === t || (t.length >= 2 && p.startsWith(t))) || "";
+    }
+
+    function parseExcelRows(rows) {
+      const list = [], errors = [], byKey = new Map();
+      let duplicated = 0;
+      const keyOf = c => [c.type, c.name, c.address, c.phone].map(x => String(x || "").replace(/\s/g, "")).join("|");
+      const existing = new Set(getAccessibleCustomers().map(keyOf));
+
+      rows.forEach((raw, i) => {
+        const row = {};
+        Object.keys(raw).forEach(k => { row[k.replace(/[\s*]/g, "")] = raw[k]; });
+        const get = (h, n = 100) => String(row[h] ?? "").trim().slice(0, n);
+        if (EXCEL_HEADERS.every(h => get(h) === "")) return;
+        const fail = msg => errors.push(`${(raw.__rowNum__ ?? i + 1) + 1}행: ${msg}`);
+
+        const name = get("고객명");
+        if (name.startsWith("(예시)")) return;
+        const typeText = get("고객구분");
+        const type = typeText.includes("법인") ? "CORP" : typeText.includes("개인") ? "INDIV" : "";
+        const province = matchProvince(get("시·도"));
+        const district = get("시·군·구");
+        const address = get("상세주소", 300);
+        const birthDate = excelDate(row["생년월일"]);
+        const expiry = excelDate(row["만기일"]);
+
+        if (!type) return fail("고객구분은 '법인' 또는 '개인'으로 적어주세요.");
+        if (!name) return fail("고객명이 비어 있습니다.");
+        if (!province) return fail("시·도를 확인해 주세요.");
+        if (!KOREA_REGIONS[province].includes(district)) return fail(`시·군·구를 확인해 주세요. (${district || "빈칸"})`);
+        if (!address) return fail("상세주소가 비어 있습니다.");
+        if (birthDate === null) return fail("생년월일 형식을 확인해 주세요. (예: 1980-05-05)");
+        if (expiry === null) return fail("만기일 형식을 확인해 주세요. (예: 2027-03-31)");
+
+        const base = { type, name, address, phone: get("연락처", 50) };
+        const key = keyOf(base);
+        if (existing.has(key)) { duplicated++; return; }
+
+        let c = byKey.get(key);
+        if (!c) {
+          c = {
+            id: newId("cust"), ownerId: currentUser.uid, ...base, province, district,
+            ceo: get("대표자"), birthDate, bizInfo: get("사업자번호/업종"), employees: get("임직원수", 20),
+            memo: get("메모", 3000), policies: [], createdAt: Date.now() + i
+          };
+          byKey.set(key, c);
+          list.push(c);
+        }
+        const insurer = get("보험사"), product = get("상품명"), number = get("증권/차량번호", 60);
+        if ((insurer || product || number || expiry) && c.policies.length < 200) {
+          c.policies.push({
+            id: newId("pol"), insurer, name: product,
+            numberType: get("번호구분").includes("차량") ? "CAR" : "POLICY",
+            number, premium: get("보험료", 60), expiry, note: ""
+          });
+        }
+      });
+      return { list, errors, duplicated };
+    }
+
+    async function importExcel(e) {
+      const file = e.target.files?.[0];
+      if (!file || !excelReady()) return;
+      const result = document.getElementById("excelResult");
+      try {
+        const book = XLSX.read(await file.arrayBuffer());
+        const rows = XLSX.utils.sheet_to_json(book.Sheets[book.SheetNames[0]], { defval: "" });
+        const { list, errors, duplicated } = parseExcelRows(rows);
+        const report = [
+          duplicated ? `이미 등록된 고객이라 건너뜀: ${duplicated}줄` : "",
+          errors.length ? `오류로 제외: ${errors.length}줄\n${errors.slice(0, 20).join("\n")}` : ""
+        ].filter(Boolean).join("\n");
+
+        if (!list.length) { result.textContent = `등록할 새 고객이 없습니다.\n${report}`; return; }
+        if (!confirm(`${list.length}명을 등록하시겠습니까?${errors.length ? `\n(오류 ${errors.length}줄 제외)` : ""}`)) return;
+        result.textContent = "등록 중...";
+        const ok = await run(() => window.fb.batchSetCustomers(list));
+        result.textContent = ok ? `✅ ${list.length}명 등록 완료\n${report}` : "등록에 실패했습니다. 잠시 후 다시 시도해 주세요.";
+      } catch (err) {
+        console.error(err);
+        result.textContent = "파일을 읽지 못했습니다. 양식 파일(.xlsx)인지 확인해 주세요.";
+      } finally {
+        e.target.value = "";
+      }
+    }
+
+    /* ---------- 공지사항 ---------- */
+    let notices = [];
+    let noticeError = false;
+
+    window.setNotices = function (list, failed) {
+      notices = list.sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
+      noticeError = failed;
+      const count = document.getElementById("noticeCount");
+      count.textContent = notices.length;
+      count.classList.toggle("hidden", !notices.length);
+      renderNotices();
+    };
+
+    function openNoticeModal() {
+      document.getElementById("noticeForm").classList.toggle("hidden", currentUser?.role !== "ADMIN");
+      renderNotices();
+      document.getElementById("noticeModal").classList.remove("hidden");
+    }
+    function closeNoticeModal() { document.getElementById("noticeModal").classList.add("hidden"); }
+
+    function renderNotices() {
+      const isAdmin = currentUser?.role === "ADMIN";
+      const empty = noticeError
+        ? "공지사항을 불러오지 못했습니다. Firebase 보안 규칙이 게시되었는지 확인해 주세요."
+        : "등록된 공지사항이 없습니다.";
+      document.getElementById("noticeList").innerHTML = notices.map(n => `
+        <article class="border border-slate-200 rounded-xl p-3.5">
+          <div class="flex items-start justify-between gap-2">
+            <h4 class="font-bold text-slate-900 break-all">${escapeHtml(n.title)}</h4>
+            ${isAdmin ? `<button type="button" onclick="removeNotice('${safeId(n.id)}')" class="shrink-0 text-xs text-slate-400 hover:text-rose-600">삭제</button>` : ""}
+          </div>
+          <p class="text-[11px] text-slate-400">${new Date(Number(n.createdAt) || 0).toLocaleDateString("ko-KR")}</p>
+          ${n.body ? `<p class="mt-1.5 text-xs text-slate-700 whitespace-pre-line break-all leading-relaxed">${escapeHtml(n.body)}</p>` : ""}
+        </article>`).join("") || `<p class="text-xs text-slate-400 text-center py-4">${empty}</p>`;
+    }
+
+    async function saveNotice(e) {
+      e.preventDefault();
+      const title = document.getElementById("noticeTitle").value.trim().slice(0, 100);
+      if (!title) return;
+      const ok = await run(() => window.fb.setNotice({
+        id: newId("notice"),
+        title,
+        body: document.getElementById("noticeBody").value.trim().slice(0, 3000),
+        createdAt: Date.now()
+      }));
+      if (ok) document.getElementById("noticeForm").reset();
+    }
+
+    async function removeNotice(id) {
+      if (!id || !confirm("이 공지를 삭제하시겠습니까?")) return;
+      await run(() => window.fb.deleteNotice(id));
     }
 
     /* ---------- 고객 상세 ---------- */
